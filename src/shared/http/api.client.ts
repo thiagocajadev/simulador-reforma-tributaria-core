@@ -8,12 +8,17 @@ interface ApiFailure {
   code: ApiFailureCode;
   traceId: string | null;
   issues?: ValidationIssue[];
+  retryAfterSeconds?: number;
 }
 
 interface ApiRequestOptions {
   method?: "GET" | "POST";
   body?: unknown;
 }
+
+const RETRY_AFTER_HEADER = "Retry-After";
+const RATE_LIMITED_STATUS = 429;
+const WHOLE_SECONDS_PATTERN = /^\d+$/;
 
 type Result<Value> = { isSuccess: true; value: Value } | { isSuccess: false; failure: ApiFailure };
 
@@ -32,7 +37,7 @@ async function requestApi<Payload>(path: string, options: ApiRequestOptions = {}
     return unexpectedFailure;
   }
 
-  const result = toResult(envelope);
+  const result = toResult(envelope, readRetryAfterSeconds(response));
   return result;
 }
 
@@ -100,7 +105,16 @@ function isEnvelope(body: unknown): body is Envelope<unknown> {
   return isValidShape;
 }
 
-function toResult<Payload>(envelope: Envelope<Payload>) {
+// why: only a 429 carries a wait, and an empty header must not read as zero seconds.
+function readRetryAfterSeconds(response: Response) {
+  const retryAfter = response.headers.get(RETRY_AFTER_HEADER)?.trim() ?? "";
+  const isKnownWait =
+    response.status === RATE_LIMITED_STATUS && WHOLE_SECONDS_PATTERN.test(retryAfter);
+  const knownWait = isKnownWait ? Number(retryAfter) : null;
+  return knownWait;
+}
+
+function toResult<Payload>(envelope: Envelope<Payload>, retryAfterSeconds: number | null) {
   if (envelope.ok) {
     const success: Result<Payload> = { isSuccess: true, value: envelope.data };
     return success;
@@ -108,7 +122,9 @@ function toResult<Payload>(envelope: Envelope<Payload>) {
 
   const { code, errors } = envelope.error;
   const baseFailure: ApiFailure = { code, traceId: envelope.meta.traceId };
-  const apiFailure: ApiFailure = errors ? { ...baseFailure, issues: errors } : baseFailure;
+  const issuesFailure: ApiFailure = errors ? { ...baseFailure, issues: errors } : baseFailure;
+  const apiFailure: ApiFailure =
+    retryAfterSeconds === null ? issuesFailure : { ...issuesFailure, retryAfterSeconds };
   const failure: Result<Payload> = { isSuccess: false, failure: apiFailure };
   return failure;
 }

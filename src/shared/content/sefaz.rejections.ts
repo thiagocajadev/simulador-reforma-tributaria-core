@@ -1,11 +1,12 @@
 // The rejections a simulated NF-e gets at the Sefaz, grouped by why, as the Sefaz-RS validator gave
-// them for three notes on the day below (docs/nfe.md, Validation): a 2026 note with the official
-// rates, a 2027 note with typed rates, and the cigars note with the Imposto Seletivo. Every one is
-// by design or comes from a tax the simulator does not calculate; none questions how the IBS, CBS
-// or IS were calculated, and 1037 refuses only the typed 2027 CBS rate. The NF-e section and the
-// FAQ read this list, so they cannot drift apart.
+// them in two checks (docs/nfe.md, Validation). The first took a 2026 note with the official rates,
+// a 2027 note with typed rates, and the cigars note with the Imposto Seletivo; the last one took the
+// four NF-e examples and a 2026 note with deferral, and added no code. Every one is by design or
+// comes from a tax the simulator does not calculate; none questions how the IBS, CBS or IS were
+// calculated, and 1037 refuses only the typed 2027 CBS rate. The NF-e section and the FAQ read this
+// list, so they cannot drift apart.
 
-import { REFORM_STATUS_DATE } from "./reform.status.ts";
+import { formatStatusDate, REFORM_STATUS_DATE } from "./reform.status.ts";
 
 interface SefazRejection {
   code: string;
@@ -19,7 +20,8 @@ interface SefazRejectionCause {
   reason: string;
 }
 
-const SEFAZ_REJECTIONS_CHECKED_ON = "2026-11-22";
+const SEFAZ_REJECTIONS_FIRST_CHECKED_ON = "2026-11-22";
+const SEFAZ_REJECTIONS_CHECKED_ON = "2026-11-29";
 
 const SEFAZ_REJECTION_CAUSES: SefazRejectionCause[] = [
   {
@@ -78,10 +80,9 @@ const SEFAZ_REJECTION_CAUSES: SefazRejectionCause[] = [
     causeId: "paymentTotal",
     cause: "Pode aparecer: pagamento e total",
     rejections: [{ code: "866", summary: "Pagamento maior que o total, sem troco" }],
-    reason:
-      "A regra compara o pagamento com o total da nota sem a CBS, o IBS e o IS. De 2027 em diante esses tributos são cobrados por fora e entram no pagamento, que passa a ser maior. O simulador não inventa um troco para escondê-la. A Sefaz aplicou a regra a uma nota de 2027 e não à nota com IS.",
+    reason: `A regra compara o pagamento com o total da nota sem a CBS, o IBS e o IS. De 2027 em diante esses tributos são cobrados por fora e entram no pagamento, que passa a ser maior. O simulador não inventa um troco para escondê-la. A Sefaz aplicou a regra a uma nota de 2027 em ${formatStatusDate(SEFAZ_REJECTIONS_FIRST_CHECKED_ON)}; em ${formatStatusDate(SEFAZ_REJECTIONS_CHECKED_ON)}, a nenhum dos três exemplos de 2027 com o pagamento maior que o total.`,
   },
 ];
 
 export type { SefazRejection, SefazRejectionCause };
-export { SEFAZ_REJECTION_CAUSES, SEFAZ_REJECTIONS_CHECKED_ON };
+export { SEFAZ_REJECTION_CAUSES, SEFAZ_REJECTIONS_CHECKED_ON, SEFAZ_REJECTIONS_FIRST_CHECKED_ON };

@@ -8,7 +8,7 @@ Verified on 2026-11-20, Windows 11, against these submodule commits:
 
 | Submodule | Commit | Version |
 | --- | --- | --- |
-| `upstream/calculadora-rtc-regime-regular` | `f1eebd7` | app 1.7.2, database `V0073` (2026-11-09) |
+| `upstream/calculadora-rtc-regime-regular` | `0d4b073` | app 1.7.3, database `V0074` (2026-11-26: the NBS operation indicators' validity moved a week) |
 | `upstream/calculadora-rtc-gerador-danfse` | `8d79e6b` | 1.0.0 |
 | `upstream/calculadora-rtc-simples-nacional` | `a926d5a` | app 1.0.2, same database `V0073` (verified 2026-11-21) |
 

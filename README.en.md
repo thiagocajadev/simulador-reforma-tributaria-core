@@ -45,7 +45,7 @@ In November 2026 the Receita Federal published the reform calculators as open so
 
 - **Calculation engines:** the regular regime (CBS, state and municipal IBS, up to 20 items per operation, from NCM or NBS, CST and cClassTrib), the Imposto Seletivo from 2027, and the Simples Nacional, on the NF-e and the NFS-e. Each rule keeps its upstream code (`REG-004`, `VSN-019`).
 - **API:** a [Hono](https://hono.dev) Worker with read-only routes, described by hand in OpenAPI 3.1 (`/api/openapi.json`).
-- **Open data:** the ETL that builds SQLite from the official calculator's Flyway SQL and exports it to Cloudflare D1, with FTS5 search.
+- **Open data:** the ETL that builds SQLite from the official calculator's Flyway SQL and exports it to Cloudflare D1, with FTS5 search. The current version is `V0074`, from the regular regime calculator 1.7.3, where the NBS operation indicators change on 2026-12-07 ([docs/upstream.md](docs/upstream.md)).
 - **Notes:** the NF-e XML (NT 2025.002, the IBS, CBS and IS groups) and the DANFE (NT 2026.010); the NFS-e XML and the DANFSe; validation against the official XSD with `xmllint-wasm`. They run in the browser or in Node.
 - **Safety net:** the golden fixtures captured from the official calculators, and the tests that replay them on every change.
 
@@ -107,7 +107,7 @@ It is never deployed and is not a front end: it is the shortest way to see the m
 
 ## API
 
-Read-only, with no login or key, rate limited per address. The full description is at `/api/openapi.json`, which any OpenAPI reader loads.
+Read-only, with no login or key, rate limited per address: 60 searches a minute and, on the calculation and indicators routes, 60 items a minute and 10 requests per 10 minutes. Past the limit, the answer is `429` with `Retry-After` in seconds ([docs/rate-limiting.md](docs/rate-limiting.md)). The full description is at `/api/openapi.json`, which any OpenAPI reader loads.
 
 | Route | What it answers |
 | :-- | :-- |
@@ -118,6 +118,8 @@ Read-only, with no login or key, rate limited per address. The full description 
 | `GET /api/operation-indicators` | LC 116 items and the NFS-e operation indicators |
 | `POST /api/calculations` | The regular regime calculation, with the IS |
 | `GET /api/simples-nacional-activities`, `POST /api/simples-nacional-calculations` | The Simples Nacional |
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## For AI agents
 

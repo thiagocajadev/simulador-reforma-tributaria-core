@@ -1,0 +1,34 @@
+# Changelog
+
+## [1.1.0] - 2026-11-29
+
+### Changed
+
+- The regular regime calculator 1.7.3, database `V0074`: the NBS operation indicators keep their
+  four codes through 2026-12-06 and change meaning on 2026-12-07, a week later than `V0073` had
+  them. The Flyway parity is recaptured (`fixtures/open-data/flyway-parity.json`) and
+  `operation-indicators.route.test.ts` checks both sides of the new date. Run
+  `npm run data:load:local` again after pulling, and `npm run data:load:remote` on your own D1.
+- The legal status as checked on 2026-11-29 (`reform.status.ts`): the Senate's deadline of
+  2026-12-15 for the 2027 CBS rate and the joint commission of MP 1.399/2026 called for 2026-12-01.
+  New official sources, and the Receita's reform page at its new address (`official.sources.ts`).
+- The Sefaz-RS recheck of 2026-11-29: the schema passes and rule 866 did not fire on the 2027
+  examples whose payment exceeds the note total (`sefaz.rejections.ts`, `docs/nfe.md`).
+
+### Fixed
+
+- A data load read 3,749,146 D1 rows, 75% of the Free plan's daily 5 million. The `SELECTIVE_TAX`
+  column of `SEARCH_NCM` tested each Imposto Seletivo rate row with
+  `code = substr(NCM_CD, 1, length(code))`, which no index serves. It now lists the eight prefixes
+  of the code: 298,652 rows, the same search rows. `ncm.search.build.d1.test.ts` fails above 400,000
+  (`docs/open-data.md`, Load cost).
+- One address could calculate 60 items a minute without end. The calculations and the indicators
+  lookup now share a budget of 10 requests per address in a fixed window of 10 minutes, kept in the
+  Cache API after the per-minute binding; past it, `429` with the seconds left in `Retry-After`
+  (`src/shared/http/request.budget.ts`, `docs/rate-limiting.md`). Searches keep their 60 a minute.
+
+## [1.0.0] - 2026-11-22
+
+The first version: the regular regime, the Imposto Seletivo and the Simples Nacional engines, the
+read-only API, the open data ETL, the NF-e and NFS-e XML with the DANFE, the DANFSe and the XSD
+validation, the golden fixtures and the playground.

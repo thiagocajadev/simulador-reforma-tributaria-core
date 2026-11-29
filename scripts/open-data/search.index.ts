@@ -22,6 +22,11 @@ const HIERARCHY_DASHES = "- ";
 const NCM_ANCESTOR_LENGTHS = [4, 5, 6, 7];
 const NBS_ANCESTOR_LENGTHS = [5, 6, 7, 8];
 const SELECTIVE_TAX_ID = 1;
+// why: a rate row names an NCM prefix; listing every prefix of the code lets the index find it,
+// where `code = substr(NCM_CD, 1, length(code))` scanned the rate table once per NCM (3.7M rows a load).
+const NCM_PREFIX_LENGTHS = [1, 2, 3, 4, 5, 6, 7, 8];
+// why: the windows keep the order of the rate rows (ad valorem, then ad rem, by id), whatever plan
+// the index lookup takes, since selective.tax.incidence.ts breaks ties by that order.
 
 const SELECTIVE_TAX_WINDOWS_SQL = `(
     SELECT json_group_array(json(WINDOW_JSON))
@@ -42,11 +47,13 @@ const SELECTIVE_TAX_WINDOWS_SQL = `(
               EAVP_NCM_CD = substr(ALIQUOTA_AD_VALOREM_PRODUTO.AAVP_NCM_CD, 1, length(EAVP_NCM_CD))
             )
         ))
-      ) AS WINDOW_JSON
+      ) AS WINDOW_JSON,
+        0 AS RATE_ORDER,
+        ALIQUOTA_AD_VALOREM_PRODUTO.AAVP_ID AS ROW_ORDER
       FROM ALIQUOTA_AD_VALOREM_PRODUTO
       JOIN ALIQUOTA_AD_VALOREM ON ALIQUOTA_AD_VALOREM.AADV_ID = ALIQUOTA_AD_VALOREM_PRODUTO.AAVP_AADV_ID
       WHERE
-        ALIQUOTA_AD_VALOREM_PRODUTO.AAVP_NCM_CD = substr(NCM.NCM_CD, 1, length(ALIQUOTA_AD_VALOREM_PRODUTO.AAVP_NCM_CD)) AND
+        ALIQUOTA_AD_VALOREM_PRODUTO.AAVP_NCM_CD IN (${codePrefixesSql("NCM.NCM_CD", NCM_PREFIX_LENGTHS)}) AND
         ALIQUOTA_AD_VALOREM.AADV_TBTO_ID = ${SELECTIVE_TAX_ID}
       UNION ALL
       SELECT json_object(
@@ -67,13 +74,16 @@ const SELECTIVE_TAX_WINDOWS_SQL = `(
               EARP_NCM_CD = substr(ALIQUOTA_AD_REM_PRODUTO.AARP_NCM_CD, 1, length(EARP_NCM_CD))
             )
         ))
-      ) AS WINDOW_JSON
+      ) AS WINDOW_JSON,
+        1 AS RATE_ORDER,
+        ALIQUOTA_AD_REM_PRODUTO.AARP_ID AS ROW_ORDER
       FROM ALIQUOTA_AD_REM_PRODUTO
       JOIN ALIQUOTA_AD_REM ON ALIQUOTA_AD_REM.AARE_ID = ALIQUOTA_AD_REM_PRODUTO.AARP_AARE_ID
       JOIN UNIDADE_MEDIDA ON UNIDADE_MEDIDA.UNMD_ID = ALIQUOTA_AD_REM.AARE_UNMD_ID
       WHERE
-        ALIQUOTA_AD_REM_PRODUTO.AARP_NCM_CD = substr(NCM.NCM_CD, 1, length(ALIQUOTA_AD_REM_PRODUTO.AARP_NCM_CD)) AND
+        ALIQUOTA_AD_REM_PRODUTO.AARP_NCM_CD IN (${codePrefixesSql("NCM.NCM_CD", NCM_PREFIX_LENGTHS)}) AND
         ALIQUOTA_AD_REM.AARE_TBTO_ID = ${SELECTIVE_TAX_ID}
+      ORDER BY RATE_ORDER, ROW_ORDER
     )
   )`;
 
@@ -162,9 +172,7 @@ function ancestorContextSql(input: {
   lengths: number[];
 }) {
   const { table, codeColumn, textColumn, lengths } = input;
-  const prefixes = lengths
-    .map((length) => `substr(${table}.${codeColumn}, 1, ${length})`)
-    .join(", ");
+  const prefixes = codePrefixesSql(`${table}.${codeColumn}`, lengths);
   const contextExpression = `(
     SELECT group_concat(ANCESTOR_TEXT, '${CONTEXT_SEPARATOR}')
     FROM (
@@ -175,6 +183,11 @@ function ancestorContextSql(input: {
     )
   )`;
   return contextExpression;
+}
+
+function codePrefixesSql(codeExpression: string, lengths: number[]) {
+  const prefixes = lengths.map((length) => `substr(${codeExpression}, 1, ${length})`).join(", ");
+  return prefixes;
 }
 
 export { buildSearchIndex, SEARCH_INDEX_STATEMENTS };

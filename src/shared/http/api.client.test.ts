@@ -4,8 +4,9 @@ import type { ErrorEnvelope, SuccessEnvelope } from "./envelope.ts";
 
 const TRACE_ID = "8f3a1c2b4d5e6f70-GRU";
 
-function stubFetchWith(body: unknown, status: number) {
-  const fetchStub = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+function stubFetchWith(body: unknown, status: number, headers: Record<string, string> = {}) {
+  const response = new Response(JSON.stringify(body), { status, headers });
+  const fetchStub = vi.fn().mockResolvedValue(response);
 
   vi.stubGlobal("fetch", fetchStub);
   return fetchStub;
@@ -62,6 +63,58 @@ describe("requestApi", () => {
       failure: { code: "INVALID_INPUT", traceId: TRACE_ID, issues },
     };
     const actual = await requestApi("/api/calculations", { method: "POST", body: {} });
+
+    expect(actual).toStrictEqual(expected);
+  });
+
+  it("carries the Retry-After of a 429 into the failure", async () => {
+    const errorBody: ErrorEnvelope = {
+      ok: false,
+      meta: { action: "request.throttle", traceId: TRACE_ID, timestamp: "2026-11-23T12:00:00Z" },
+      error: {
+        type: "/problems/rate-limited",
+        title: "Too many requests",
+        status: 429,
+        detail: "Too many requests from this address. Retry in 361 seconds.",
+        instance: "/api/calculations",
+        code: "RATE_LIMITED",
+      },
+    };
+    stubFetchWith(errorBody, 429, { "Retry-After": "361" });
+
+    const expected = {
+      isSuccess: false,
+      failure: { code: "RATE_LIMITED", traceId: TRACE_ID, retryAfterSeconds: 361 },
+    };
+    const actual = await requestApi("/api/calculations", { method: "POST", body: {} });
+
+    expect(actual).toStrictEqual(expected);
+  });
+
+  it("ignores a blank or malformed Retry-After", async () => {
+    const errorBody: ErrorEnvelope = {
+      ok: false,
+      meta: { action: "request.throttle", traceId: TRACE_ID, timestamp: "2026-11-23T12:00:00Z" },
+      error: {
+        type: "/problems/rate-limited",
+        title: "Too many requests",
+        status: 429,
+        detail: "Too many requests from this address.",
+        instance: "/api/calculations",
+        code: "RATE_LIMITED",
+      },
+    };
+    const headerValues = ["", "1.5", "Wed, 23 Nov 2026 12:10:00 GMT"];
+
+    const expected = headerValues.map(() => ({
+      isSuccess: false,
+      failure: { code: "RATE_LIMITED", traceId: TRACE_ID },
+    }));
+    const actual = [];
+    for (const headerValue of headerValues) {
+      stubFetchWith(errorBody, 429, { "Retry-After": headerValue });
+      actual.push(await requestApi("/api/calculations", { method: "POST", body: {} }));
+    }
 
     expect(actual).toStrictEqual(expected);
   });

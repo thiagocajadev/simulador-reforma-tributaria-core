@@ -6,7 +6,7 @@ import { deriveTraceId, PROBLEM_CATALOG } from "./envelope.ts";
 
 type LogLevel = "error" | "warn";
 
-type LimiterName = "search" | "calculation";
+type LimiterName = "search" | "calculation" | "calculation-budget";
 
 type LogDetails = Record<string, string | number>;
 

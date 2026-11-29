@@ -44,6 +44,7 @@ const limitSearches = limitRequests<Env>("search", (bindings) => bindings.SEARCH
 const limitIndicatorLookups = limitRequests<Env>(
   "calculation",
   (bindings) => bindings.CALCULATION_RATE_LIMITER,
+  () => caches.default,
 );
 
 function createApiApp() {

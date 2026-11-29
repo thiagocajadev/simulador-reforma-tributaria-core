@@ -2,7 +2,10 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAX_ITEMS } from "@/features/calculations/calculation.request.ts";
 import { expectFailure, expectSuccess, requestApi } from "@/shared/testing/api.request.ts";
-import { postLargestCalculations } from "@/shared/testing/calculation.limit.ts";
+import {
+  postBudgetCalculations,
+  postLargestCalculations,
+} from "@/shared/testing/calculation.limit.ts";
 import { seedOpenData } from "@/shared/testing/open-data.seed.ts";
 import { completeWithinOneWindow, RATE_LIMIT_TEST_TIMEOUT } from "@/shared/testing/rate.window.ts";
 import { calculateSimplesOperation } from "./operation.simples.ts";
@@ -219,6 +222,20 @@ describe("POST /api/simples-nacional-calculations", () => {
     },
     RATE_LIMIT_TEST_TIMEOUT,
   );
+
+  it("shares the 10-minute calculation budget with the regular regime", async () => {
+    const clientAddress = crypto.randomUUID();
+    await postBudgetCalculations(clientAddress);
+
+    const expected = { refusedStatus: 429, refusedCode: "RATE_LIMITED" };
+    const refused = await postOperation(OPERATION, clientAddress);
+    const actual = {
+      refusedStatus: refused.status,
+      refusedCode: expectFailure(refused).error.code,
+    };
+
+    expect(actual).toStrictEqual(expected);
+  });
 
   it("calculates an NFS-e item with the pair its ISS situation picks, at 2-place rates", async () => {
     const body = NFSE_OPERATION;

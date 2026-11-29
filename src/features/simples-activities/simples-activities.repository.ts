@@ -1,5 +1,5 @@
 // The Simples Nacional activities valid on a date that a document type admits, through
-// TIPO_DFE_ATIVIDADE_SIMPLES_NACIONAL, as the classic calculation checks them. 15 rows at V0073.
+// TIPO_DFE_ATIVIDADE_SIMPLES_NACIONAL, as the classic calculation checks them. 15 rows at V0074.
 
 import { buildValidOnClause } from "@/shared/data/validity.period.ts";
 import type { SimplesActivity } from "./simples-activities.dto.ts";

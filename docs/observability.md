@@ -20,7 +20,7 @@ Every event carries `level`, `event`, `traceId`, `method`, `path` and `status`, 
 | `event` | `level` | When | Own fields |
 | --- | --- | --- | --- |
 | `api.unhandled_error` | `error` | A request answers `500 INTERNAL` (`src/worker/index.ts`, `respondUnhandledError`). That includes D1 failing once the day's reads run out. | `errorName`, `message`, `stack` |
-| `api.rate_limited` | `warn` | A request answers `429 RATE_LIMITED` (`src/shared/http/rate.limit.ts`). | `limiter` (`search` or `calculation`), `cost` (units charged) |
+| `api.rate_limited` | `warn` | A request answers `429 RATE_LIMITED` (`src/shared/http/rate.limit.ts`). | `limiter` (`search`, `calculation`, or `calculation-budget` for the 10-minute budget), `cost` (units charged; 1 for the budget) |
 
 Nothing else is logged by the API. A `400` or a `404` is the client's mistake, and the invocation log
 already records it.

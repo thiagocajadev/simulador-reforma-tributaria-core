@@ -123,6 +123,10 @@ none.
 2026-11-21. Two Workers Rate Limiting bindings, 60 a minute per client address (an IPv6 address by its
 /64), on every route that reads D1 (`docs/rate-limiting.md`, with the gap they leave).
 
+2026-11-23. A budget on the calculations as well: 10 requests per address in a fixed window of 10
+minutes, then a refusal until the window closes, kept in the Cache API, since no binding counts
+longer than 60 seconds (`src/shared/http/request.budget.ts`).
+
 ### License MIT
 
 2026-11-21. The same as the three upstream calculators (`LICENSE`, `THIRD-PARTY-NOTICES.md`).

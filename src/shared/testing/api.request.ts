@@ -15,6 +15,7 @@ interface ApiRequestOptions {
 
 interface ApiReply<Payload> {
   status: number;
+  headers: Headers;
   body: Envelope<Payload>;
 }
 
@@ -35,7 +36,11 @@ async function requestApi<Payload>(path: string, options: ApiRequestOptions = {}
         };
   const response = await app.request(path, init, env);
   const envelope = (await response.json()) as Envelope<Payload>;
-  const reply: ApiReply<Payload> = { status: response.status, body: envelope };
+  const reply: ApiReply<Payload> = {
+    status: response.status,
+    headers: response.headers,
+    body: envelope,
+  };
   return reply;
 }
 

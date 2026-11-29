@@ -45,7 +45,7 @@ Em novembro de 2026 a Receita Federal publicou como código aberto as calculador
 
 - **Motores de cálculo:** o regime regular (CBS, IBS estadual e municipal, até 20 itens por operação, de NCM ou NBS, CST e cClassTrib), o Imposto Seletivo de 2027 em diante e o Simples Nacional, na NF-e e na NFS-e. Cada regra mantém o código do upstream (`REG-004`, `VSN-019`).
 - **API:** um Worker [Hono](https://hono.dev) com rotas só de leitura, descritas à mão em OpenAPI 3.1 (`/api/openapi.json`).
-- **Dados abertos:** o ETL que monta o SQLite a partir do SQL do Flyway da calculadora oficial e o exporta para o Cloudflare D1, com busca em FTS5.
+- **Dados abertos:** o ETL que monta o SQLite a partir do SQL do Flyway da calculadora oficial e o exporta para o Cloudflare D1, com busca em FTS5. A versão atual é a `V0074`, da calculadora do regime regular 1.7.3, em que os indicadores de operação da NBS mudam em 07/12/2026 ([docs/upstream.md](docs/upstream.md)).
 - **Notas:** o XML da NF-e (NT 2025.002, grupos IBS, CBS e IS) e o DANFE (NT 2026.010); o XML da NFS-e e o DANFSe; a validação contra o XSD oficial com `xmllint-wasm`. Rodam no navegador ou no Node.
 - **Rede de segurança:** os casos de referência capturados das calculadoras oficiais e os testes que os reproduzem a cada mudança.
 
@@ -107,7 +107,7 @@ Ela não vai para produção e não substitui um front: é a forma mais curta de
 
 ## API
 
-Só de leitura, sem login nem chave, com limite de pedidos por endereço. A descrição completa está em `/api/openapi.json`, que qualquer leitor de OpenAPI carrega.
+Só de leitura, sem login nem chave, com limite de pedidos por endereço: 60 buscas por minuto e, nas rotas de cálculo e de indicadores, 60 itens por minuto e 10 pedidos a cada 10 minutos. Passado o limite, a resposta é `429` com o `Retry-After` em segundos ([docs/rate-limiting.md](docs/rate-limiting.md)). A descrição completa está em `/api/openapi.json`, que qualquer leitor de OpenAPI carrega.
 
 | Rota | O que responde |
 | :-- | :-- |
@@ -118,6 +118,8 @@ Só de leitura, sem login nem chave, com limite de pedidos por endereço. A desc
 | `GET /api/operation-indicators` | Itens da LC 116 e indicadores de operação da NFS-e |
 | `POST /api/calculations` | O cálculo do regime regular, com o IS |
 | `GET /api/simples-nacional-activities`, `POST /api/simples-nacional-calculations` | O Simples Nacional |
+
+O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
 
 ## Para agentes de IA
 

@@ -533,7 +533,7 @@ const RESPONSES = {
   ),
   RateLimited: {
     ...problemResponse(
-      "RATE_LIMITED: more than 60 requests (or calculated items) in 60 seconds from one address.",
+      "RATE_LIMITED: the address went past its usage limit; Retry-After says how many seconds to wait.",
     ),
     headers: { "Retry-After": { schema: { type: "integer" }, description: "Seconds to wait." } },
   },
@@ -726,8 +726,7 @@ const PATHS = {
       operationId: "calculateOperation",
       tags: ["Calculations"],
       summary: "Calculate the CBS, the IBS and, from 2027, the IS of an operation",
-      description:
-        "Regular regime, ported from the Receita Federal calculator. Each item counts as one request against the rate limit.",
+      description: "Regular regime, ported from the Receita Federal calculator.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: reference("Operation") } },
@@ -744,8 +743,7 @@ const PATHS = {
       tags: ["Calculations"],
       summary:
         "Calculate the CBS and the IBS of an operation under the Simples Nacional, from 2027",
-      description:
-        "Ported from the Receita Federal Simples Nacional calculator. Each item counts as one request against the rate limit.",
+      description: "Ported from the Receita Federal Simples Nacional calculator.",
       requestBody: {
         required: true,
         content: { "application/json": { schema: reference("SimplesCalculationRequest") } },
@@ -791,8 +789,8 @@ const OPENAPI_DOCUMENT = {
       "CBS, IBS and IS of Brazil's consumption tax reform, from the open data of the Receita Federal.",
     description: [
       "A public, read-only API over open data: no login, no key, nothing stored.",
-      "Rate limits: 60 requests in 60 seconds per address (an IPv6 address counts by its /64); a calculation counts each item. Above it: 429 with Retry-After.",
-      "It runs on the Cloudflare Free plan, whose database reads are capped per day, so it may answer 500 late in a busy day. No SLA.",
+      "It is the demo of an MVP on a free Cloudflare quota: each address has a usage limit, to contain cost, and there is no SLA. Above the limit: 429 with Retry-After.",
+      `To build a service on it, run your own server from the core repository (${API_ORIGIN.contactUrl}): the API, the open data and the tests, under the MIT license.`,
       "No CORS on the data routes: a script on another site cannot read them from a browser. Servers, scripts and agents can. This document is open to every origin, so any OpenAPI reader can load it by URL.",
       "Every response is an envelope: { ok: true, meta, data } or { ok: false, meta, error }, the error as RFC 9457 Problem Details. Every decimal is a string.",
     ].join("\n\n"),

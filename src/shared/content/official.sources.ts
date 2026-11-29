@@ -6,6 +6,11 @@ import { REFORM_STATUS_CHECKED_ON } from "./reform.status.ts";
 
 type OfficialSourceId =
   | "lc214"
+  | "lc123"
+  | "lc116"
+  | "cgsn140"
+  | "cgsn190"
+  | "cgsn196"
   | "ec132"
   | "receitaReformProgram"
   | "receitaServicesPortal"
@@ -23,9 +28,19 @@ type OfficialSourceId =
   | "nfseDanfseNote"
   | "officialCalculatorData"
   | "openDataScripts"
+  | "openDataMigrations"
+  | "simplesPortal"
   | "sefazRsValidator"
   | "mp1399"
-  | "tcuCbsReferenceRate";
+  | "mp1399Procedure"
+  | "cbsSenateDeadline"
+  | "tcuCbsReferenceRate"
+  | "cbsRegulation"
+  | "ibsRegulation"
+  | "splitPaymentSimulator"
+  | "regularRegimeApiDocs"
+  | "simplesApiDocs"
+  | "splitPaymentApiDocs";
 
 interface OfficialSource {
   label: string;
@@ -36,6 +51,10 @@ interface OfficialSource {
 
 const CHECKED_ON = "2026-11-21";
 const NFE_CHECKED_ON = "2026-11-22";
+// why: rechecked on 2026-11-29: the NFS-e RTC page, NT 2025.002 v1.53, which the developer
+// downloaded from the NF-e portal (the portal refuses automated requests), and the Sefaz-RS
+// validator, which took the simulated notes (docs/nfe.md, Validation).
+const RECHECKED_ON = "2026-11-29";
 
 const OFFICIAL_SOURCES: Record<OfficialSourceId, OfficialSource> = {
   lc214: {
@@ -43,6 +62,36 @@ const OFFICIAL_SOURCES: Record<OfficialSourceId, OfficialSource> = {
     publisher: "Planalto",
     url: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm",
     checkedOn: CHECKED_ON,
+  },
+  lc123: {
+    label: "Lei Complementar nº 123/2006, o Simples Nacional, texto compilado",
+    publisher: "Planalto",
+    url: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  lc116: {
+    label: "Lei Complementar nº 116/2003, a lei do ISS",
+    publisher: "Planalto",
+    url: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp116.htm",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  cgsn140: {
+    label: "Resolução CGSN nº 140/2018, a regulamentação do Simples Nacional",
+    publisher: "Receita Federal, Normas",
+    url: "https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=92278",
+    checkedOn: RECHECKED_ON,
+  },
+  cgsn190: {
+    label: "Resolução CGSN nº 190/2026, o Simples Nacional na transição da reforma",
+    publisher: "Receita Federal, Normas",
+    url: "https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=152832",
+    checkedOn: RECHECKED_ON,
+  },
+  cgsn196: {
+    label: "Resolução CGSN nº 196/2026, os anexos do Simples de 2027 com CBS e IBS",
+    publisher: "Receita Federal, Normas",
+    url: "https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=154694",
+    checkedOn: RECHECKED_ON,
   },
   ec132: {
     label: "Emenda Constitucional nº 132/2023",
@@ -53,8 +102,8 @@ const OFFICIAL_SOURCES: Record<OfficialSourceId, OfficialSource> = {
   receitaReformProgram: {
     label: "Programa da Reforma Tributária do Consumo",
     publisher: "Receita Federal",
-    url: "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/programas-e-atividades/reforma-tributaria-do-consumo",
-    checkedOn: CHECKED_ON,
+    url: "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
   },
   receitaServicesPortal: {
     label: "Portal de Serviços Digitais da Reforma, onde fica a calculadora oficial",
@@ -96,7 +145,7 @@ const OFFICIAL_SOURCES: Record<OfficialSourceId, OfficialSource> = {
     label: "Nota Técnica 2025.002 v1.53, o leiaute da NF-e com IBS, CBS e IS",
     publisher: "Portal Nacional da NF-e",
     url: "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=BMcHSMEoepU=",
-    checkedOn: NFE_CHECKED_ON,
+    checkedOn: RECHECKED_ON,
   },
   nfeDanfeNote: {
     label: "Nota Técnica 2026.010 v1.00, o DANFE da Reforma Tributária",
@@ -127,7 +176,7 @@ const OFFICIAL_SOURCES: Record<OfficialSourceId, OfficialSource> = {
       "Documentação técnica da NFS-e na Reforma Tributária: notas técnicas, leiautes e indicadores",
     publisher: "Portal da NFS-e",
     url: "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc",
-    checkedOn: NFE_CHECKED_ON,
+    checkedOn: RECHECKED_ON,
   },
   nfseDanfseNote: {
     label: "Nota Técnica SE/CGNFS-e nº 008 v1.02, o leiaute do DANFSe",
@@ -148,11 +197,24 @@ const OFFICIAL_SOURCES: Record<OfficialSourceId, OfficialSource> = {
     url: "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/tree/main/flyway/sql",
     checkedOn: NFE_CHECKED_ON,
   },
+  openDataMigrations: {
+    label:
+      "Os scripts de cada versão dos dados abertos (V0002 em diante), na calculadora do regime regular",
+    publisher: "Receita Federal no GitHub",
+    url: "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/tree/main/flyway/sql/manutencao",
+    checkedOn: RECHECKED_ON,
+  },
+  simplesPortal: {
+    label: "Portal do Simples Nacional, com o PGDAS-D",
+    publisher: "Receita Federal",
+    url: "https://www8.receita.fazenda.gov.br/SimplesNacional/",
+    checkedOn: RECHECKED_ON,
+  },
   sefazRsValidator: {
     label: "Validador de Mensagens do Projeto NF-e",
     publisher: "Sefaz-RS",
     url: "https://www.sefaz.rs.gov.br/NFE/NFE-VAL.aspx",
-    checkedOn: NFE_CHECKED_ON,
+    checkedOn: RECHECKED_ON,
   },
   mp1399: {
     label: "Medida Provisória nº 1.399/2026, as alíquotas do Imposto Seletivo para 2027",
@@ -160,10 +222,58 @@ const OFFICIAL_SOURCES: Record<OfficialSourceId, OfficialSource> = {
     url: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/mpv/mpv1399.htm",
     checkedOn: REFORM_STATUS_CHECKED_ON,
   },
+  mp1399Procedure: {
+    label: "Tramitação da Medida Provisória nº 1.399/2026",
+    publisher: "Congresso Nacional",
+    url: "https://www.congressonacional.leg.br/pt_BR/materias/medidas-provisorias/-/mpv/176208",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  cbsSenateDeadline: {
+    label: "O prazo do Senado para fixar a alíquota de referência da CBS",
+    publisher: "Agência Senado, 26/11/2026",
+    url: "https://www12.senado.leg.br/noticias/materias/2026/11/26/ifi-entrega-estudo-sobre-aliquota-da-cbs-para-eduardo-braga",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
   tcuCbsReferenceRate: {
     label: "Alíquota de referência da CBS para 2027, calculada pelo TCU",
     publisher: "Tribunal de Contas da União",
     url: "https://portal.tcu.gov.br/imprensa/noticias/tcu-calcula-aliquota-de-referencia-de-113-para-novo-tributo-sobre-consumo",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  cbsRegulation: {
+    label: "Decreto nº 12.955/2026, o regulamento da CBS, com o split payment",
+    publisher: "Planalto",
+    url: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/d12955.htm",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  ibsRegulation: {
+    label: "Resolução CGIBS nº 6/2026, o regulamento do IBS, com o split payment",
+    publisher: "Comitê Gestor do IBS",
+    url: "https://www.cgibs.gov.br/upload/arquivos/202604/30084927-res-cgibs-n-6-30-abr-2026-regulamenta-o-ibs.pdf",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  splitPaymentSimulator: {
+    label: "Simulador de Split Payment Simplificado, em versão beta, com dados fictícios",
+    publisher: "Receita Federal",
+    url: "https://consumo.tributos.gov.br/servico/calcular-tributos-consumo/calculadora/simplificado",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  regularRegimeApiDocs: {
+    label: "API da calculadora oficial do regime regular, documentada no Swagger",
+    publisher: "Receita Federal",
+    url: "https://consumo.tributos.gov.br/servico/calcular-tributos-consumo/api/swagger-ui/index.html",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  simplesApiDocs: {
+    label: "API da calculadora oficial do Simples Nacional, documentada no Swagger",
+    publisher: "Receita Federal",
+    url: "https://consumo.tributos.gov.br/servico/calcular-tributos-consumo/api-simples-nacional/swagger-ui/index.html",
+    checkedOn: REFORM_STATUS_CHECKED_ON,
+  },
+  splitPaymentApiDocs: {
+    label: "API do Simulador de Split Payment Simplificado, documentada no Swagger (beta)",
+    publisher: "Receita Federal",
+    url: "https://consumo.tributos.gov.br/servico/calcular-tributos-consumo/api-split/swagger-ui/index.html",
     checkedOn: REFORM_STATUS_CHECKED_ON,
   },
 };

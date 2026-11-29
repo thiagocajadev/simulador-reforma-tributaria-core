@@ -1,7 +1,10 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { expectFailure, expectSuccess, requestApi } from "@/shared/testing/api.request.ts";
-import { postLargestCalculations } from "@/shared/testing/calculation.limit.ts";
+import {
+  postBudgetCalculations,
+  postLargestCalculations,
+} from "@/shared/testing/calculation.limit.ts";
 import { seedOpenData } from "@/shared/testing/open-data.seed.ts";
 import { completeWithinOneWindow, RATE_LIMIT_TEST_TIMEOUT } from "@/shared/testing/rate.window.ts";
 import type { OperationIndicatorsResult } from "./operation-indicators.dto.ts";
@@ -48,8 +51,20 @@ describe("GET /api/operation-indicators", () => {
     expect(actualAction).toBe(expectedAction);
   });
 
-  it("follows the indicator table from December 2026, when 030102 changes meaning", async () => {
-    const path = `/api/operation-indicators?${SCHOOL_SERVICE}&date=2026-12-01`;
+  it("keeps the four indicators through 6 December 2026, the end V0074 moved", async () => {
+    const path = `/api/operation-indicators?${SCHOOL_SERVICE}&date=2026-12-06`;
+
+    const expected = ["030101", "030102", "030103", "030104"];
+    const actual = expectSuccess(await requestApi<OperationIndicatorsResult>(path));
+    const actualCodes = (actual.data.serviceItems[0]?.indicators ?? []).map(
+      (indicator) => indicator.indicatorCode,
+    );
+
+    expect(actualCodes).toStrictEqual(expected);
+  });
+
+  it("follows the indicator table from 7 December 2026, when 030102 changes meaning", async () => {
+    const path = `/api/operation-indicators?${SCHOOL_SERVICE}&date=2026-12-07`;
 
     const expectedIndicators = [
       ["030101", "Estabelecimento do Prestador/Fornecedor"],
@@ -126,6 +141,21 @@ describe("GET /api/operation-indicators", () => {
     },
     RATE_LIMIT_TEST_TIMEOUT,
   );
+
+  it("spends the 10-minute calculation budget of the address", async () => {
+    const clientAddress = crypto.randomUUID();
+    const path = `/api/operation-indicators?${SCHOOL_SERVICE}&date=2026-03-10`;
+    await postBudgetCalculations(clientAddress);
+
+    const expected = { refusedStatus: 429, refusedCode: "RATE_LIMITED" };
+    const refused = await requestApi<OperationIndicatorsResult>(path, { clientAddress });
+    const actual = {
+      refusedStatus: refused.status,
+      refusedCode: expectFailure(refused).error.code,
+    };
+
+    expect(actual).toStrictEqual(expected);
+  });
 });
 
 describe("findOperationIndicators rows read", () => {

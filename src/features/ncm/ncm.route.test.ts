@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { expectFailure, expectSuccess, requestApi } from "@/shared/testing/api.request.ts";
+import { postBudgetCalculations } from "@/shared/testing/calculation.limit.ts";
 import { seedOpenData } from "@/shared/testing/open-data.seed.ts";
 import { completeWithinOneWindow, RATE_LIMIT_TEST_TIMEOUT } from "@/shared/testing/rate.window.ts";
 import { toSearchQuery } from "@/shared/testing/search.query.ts";
@@ -67,6 +68,18 @@ describe("GET /api/ncm", () => {
     expect(actualLength).toBe(expectedLength);
     expect(actualHasMore).toBe(expectedHasMore);
     expect(actualAreFullCodes).toBe(expectedAreFullCodes);
+  });
+
+  it("serves a search from an address that spent its calculation budget", async () => {
+    const clientAddress = crypto.randomUUID();
+    const path = "/api/ncm?q=feijao&date=2026-06-01";
+    await postBudgetCalculations(clientAddress);
+
+    const expected = OK_STATUS;
+    const reply = await requestApi<NcmSearchResult>(path, { clientAddress });
+    const actual = reply.status;
+
+    expect(actual).toBe(expected);
   });
 
   it("returns text matches in code order", async () => {

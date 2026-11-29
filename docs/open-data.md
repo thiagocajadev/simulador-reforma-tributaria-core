@@ -7,8 +7,8 @@ database built from the upstream regular regime calculator.
 `/api/calculadora/dados-abertos` (`DadosAbertosController` upstream), and the public official
 calculator lets anyone browse them under "Mais informações"
 (https://consumo.tributos.gov.br/servico/calcular-tributos-consumo/calculadora, registry id
-`officialCalculatorData`). It shows the same database version as this project, `V0073`, checked on
-2026-11-22. The tables come from the upstream Flyway scripts
+`officialCalculatorData`). It showed database version `V0073` on 2026-11-22; this project is at `V0074` (upstream 1.7.3) since 2026-11-29. The
+tables come from the upstream Flyway scripts
 (https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/tree/main/flyway/sql, registry id
 `openDataScripts`). Nothing upstream runs: a Node script
 applies the upstream Flyway SQL scripts to SQLite and writes a file D1 can load.
@@ -26,12 +26,12 @@ in about 2 seconds and writes three files to `.data/`, which git ignores:
 | --- | --- |
 | `open-data.sqlite` | The database, to inspect locally. |
 | `open-data.sql` | The D1 dump, about 6.5 MB and 31,000 statements. |
-| `open-data.manifest.json` | Database version (`V0073`), upstream commit, row count and row hash per table, how many indexes the dump leaves out. |
+| `open-data.manifest.json` | Database version (`V0074`), upstream commit, row count and row hash per table, how many indexes the dump leaves out. |
 
 How it works (`scripts/open-data/`):
 
 1. `flyway.apply.ts` runs the scripts in the order Flyway does: `beforeMigrate`, the `B0001`
-   baseline, `V0002` to `V0073` by version number, then `afterMigrate`. Each script runs in a
+   baseline, `V0002` to `V0074` by version number, then `afterMigrate`. Each script runs in a
    transaction, except those that switch `PRAGMA foreign_keys`, which SQLite ignores inside one.
 2. `open-data.create.ts` checks that no foreign key is left dangling, then `search.index.ts` builds
    the search tables.
@@ -177,6 +177,29 @@ npm run data:load:remote
 
 Rebuilds the dump, then loads the Cloudflare D1 database. Needs `wrangler login` and the
 `database_id` in `wrangler.jsonc`. Load the remote database at most once a day (see Lean D1).
+
+### Load cost
+
+A load spends from the same daily caps as the visitors: 100,000 rows written and 5 million rows read.
+The writes are in Lean D1, above. The reads come almost all from the `INSERT ... SELECT` statements that
+build the search tables, and from `SEARCH_NCM` above all:
+
+| Load | Rows read | Rows written |
+| --- | --- | --- |
+| 2026-11-21, before `SELECTIVE_TAX` | 184,900 | 70,800 |
+| 2026-11-22, with `SELECTIVE_TAX` | 3,749,146 (75% of the day) | 71,173 |
+
+Measured from the D1 analytics, hour by hour. The `SELECTIVE_TAX` subquery tested each rate row with
+`code = substr(NCM_CD, 1, length(code))`, which no index can serve, so it scanned the 334 Imposto
+Seletivo rate rows for each of the 10,521 NCM codes: 3,675,147 rows read by that one statement. It now
+lists the eight prefixes of the code (`code IN (substr(NCM_CD, 1, 1), ...)`), which the rate tables'
+NCM indexes serve, and orders the windows as the rate rows are (ad valorem, then ad rem, by id), as the
+scan did: 298,652 rows read, and the 10,521 rows identical to the old statement's (compared once,
+2026-11-23). `src/features/ncm/ncm.search.build.d1.test.ts` fails above 400,000, and the whole load
+should read about 375,000 (not measured as a whole).
+
+Before adding a derived column or a search table, measure its statement with `meta.rows_read` in the
+Workers test runtime, as that test does.
 
 ## API
 

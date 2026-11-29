@@ -38,7 +38,7 @@ describe("REFORM_STATUS", () => {
   });
 
   it("writes its dates the Brazilian way", () => {
-    const expected = ["22/11/2026", "02/02/2027"];
+    const expected = ["29/11/2026", "02/02/2027"];
     const actual = [REFORM_STATUS_DATE, formatStatusDate("2027-02-02")];
 
     expect(actual).toStrictEqual(expected);

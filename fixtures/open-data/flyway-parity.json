@@ -1,5 +1,5 @@
 {
-  "databaseVersion": "V0073",
+  "databaseVersion": "V0074",
   "tables": {
     "AJUSTE": {
       "rowCount": 0,
@@ -83,7 +83,7 @@
     },
     "CLASSIF_NBS_INDOP_LC": {
       "rowCount": 3280,
-      "rowsHash": "9e57ada3cc15f6a5a6f0a4306fccc044058018f97b3cbb771f8e79bef0be74dc",
+      "rowsHash": "48bb932976396c662d67b08e8b3af073da154270f39a346ccba7c234fc43d8e8",
       "ddlHash": "4b20a632abfb8734f77243520c770c946f8eeddab2aef8be64d28c564e6f5316"
     },
     "ENQUADRAMENTO_REGIME_SIMPLES_NACIONAL": {
@@ -143,7 +143,7 @@
     },
     "INDICADOR_OPERACAO_IBS_CBS": {
       "rowCount": 66,
-      "rowsHash": "05f1d161bcc0b76a7cfb888812a6bd6937a0cada986374e6e27146b353632412",
+      "rowsHash": "0ffa3f476e1499b4be08332b5f712fd4f629515bb87c30fbc5604ae62009e0e7",
       "ddlHash": "3cbb5d7b9e3bb898fc590e86eba2cc40070c32e20fb339b14ef99813c6de5a0b"
     },
     "LISTA_SERVICOS_LC_116": {
@@ -277,8 +277,8 @@
       "ddlHash": "fcb35608851ca10143184a3283990fc9ec01e80a0976ff31cb897b0b96cac7f5"
     },
     "VERSAO_BASE_DADO": {
-      "rowCount": 73,
-      "rowsHash": "98d9e7c17046b5ce314bc3ffa83dadfc87653ae15a7c0fe2296147df925dadf2",
+      "rowCount": 74,
+      "rowsHash": "33e1abeadf3bb62775eadc70c14033ba4802bf46176ed766be820fb31fd6507a",
       "ddlHash": "deb3df4ec2464c705005888ec93d55d7038f9ed52c2d2c575b6ba81c9a1eef04"
     }
   },

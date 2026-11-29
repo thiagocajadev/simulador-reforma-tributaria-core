@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { BUDGET_REQUEST_LIMIT } from "@/shared/http/request.budget.ts";
 import { expectFailure, expectSuccess, requestApi } from "@/shared/testing/api.request.ts";
 import { LARGEST_OPERATION, postLargestCalculations } from "@/shared/testing/calculation.limit.ts";
 import { seedOpenData } from "@/shared/testing/open-data.seed.ts";
@@ -7,6 +8,8 @@ import type { CalculationResult } from "./calculation.dto.ts";
 
 const PATH = "/api/calculations";
 const POST = "POST";
+const RETRY_AFTER_HEADER = "Retry-After";
+const ONE_MINUTE_SECONDS = 60;
 
 const BASIC_FOOD_ITEM = {
   itemNumber: 1,
@@ -161,4 +164,32 @@ describe("POST /api/calculations", () => {
     },
     RATE_LIMIT_TEST_TIMEOUT,
   );
+
+  it("locks an address out for the rest of a 10-minute window after 10 calculations", async () => {
+    const clientAddress = crypto.randomUUID();
+    const servedStatuses: number[] = [];
+
+    for (let postNumber = 0; postNumber < BUDGET_REQUEST_LIMIT; postNumber += 1) {
+      const served = await postOperation(OPERATION, clientAddress);
+      servedStatuses.push(served.status);
+    }
+
+    const refused = await postOperation(OPERATION, clientAddress);
+    const retryAfterSeconds = Number(refused.headers.get(RETRY_AFTER_HEADER));
+
+    const expected = {
+      servedStatuses: Array.from({ length: BUDGET_REQUEST_LIMIT }, () => 200),
+      refusedStatus: 429,
+      refusedCode: "RATE_LIMITED",
+      isLockedPastOneMinute: true,
+    };
+    const actual = {
+      servedStatuses,
+      refusedStatus: refused.status,
+      refusedCode: expectFailure(refused).error.code,
+      isLockedPastOneMinute: retryAfterSeconds > ONE_MINUTE_SECONDS,
+    };
+
+    expect(actual).toStrictEqual(expected);
+  });
 });

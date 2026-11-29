@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createFakeBudgetCache, type FakeBudgetCache } from "@/shared/testing/budget.cache.fake.ts";
 import { createFakeLimiter } from "@/shared/testing/limiter.fake.ts";
 import type { ErrorEnvelope } from "./envelope.ts";
 import {
@@ -8,6 +9,7 @@ import {
   type RequestLimiter,
   throttleRequest,
 } from "./rate.limit.ts";
+import { BUDGET_REQUEST_LIMIT, BUDGET_WINDOW_SECONDS } from "./request.budget.ts";
 
 interface FakeBindings {
   LIMITER: RequestLimiter;
@@ -17,7 +19,7 @@ const CLIENT_ADDRESS = "203.0.113.7";
 const SERVED_TEXT = "served";
 const WEIGHTED_COST = 20;
 
-function createLimitedApp() {
+function createLimitedApp(budgetCache: FakeBudgetCache = createFakeBudgetCache()) {
   const app = new Hono<{ Bindings: FakeBindings }>();
 
   app.use(
@@ -30,6 +32,17 @@ function createLimitedApp() {
       limiter: context.env.LIMITER,
       limiterName: "calculation",
       cost: WEIGHTED_COST,
+    });
+    const response = refusal ?? context.text(SERVED_TEXT);
+    return response;
+  });
+
+  app.get("/budgeted", async (context) => {
+    const refusal = await throttleRequest(context, {
+      limiter: context.env.LIMITER,
+      limiterName: "calculation",
+      cost: WEIGHTED_COST,
+      selectBudget: () => budgetCache,
     });
     const response = refusal ?? context.text(SERVED_TEXT);
     return response;
@@ -172,6 +185,66 @@ describe("throttleRequest", () => {
     const actualCharges = limiter.charges;
 
     expect(actualCharges).toStrictEqual(expectedCharges);
+  });
+});
+
+describe("throttleRequest with a budget", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("refuses past the budget with the seconds left, logged as calculation-budget", async () => {
+    const limiter = createFakeLimiter(true);
+    const app = createLimitedApp();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    for (let requestNumber = 0; requestNumber < BUDGET_REQUEST_LIMIT; requestNumber += 1) {
+      await app.request("/budgeted", requestFrom(CLIENT_ADDRESS), { LIMITER: limiter });
+    }
+
+    const expectedStatus = 429;
+    const expectedLoggedCharge = { limiter: "calculation-budget", cost: 1 };
+    const actual = await app.request("/budgeted", requestFrom(CLIENT_ADDRESS), {
+      LIMITER: limiter,
+    });
+    const actualStatus = actual.status;
+    const actualRetryAfter = Number(actual.headers.get("Retry-After"));
+    const actualEvents = warn.mock.calls.map(([logEntry]) => logEntry);
+    const actualLoggedCharge = {
+      limiter: actualEvents.at(0)?.limiter,
+      cost: actualEvents.at(0)?.cost,
+    };
+
+    expect(actualStatus).toBe(expectedStatus);
+    expect(actualRetryAfter).toBeGreaterThan(BUDGET_WINDOW_SECONDS - 60);
+    expect(actualRetryAfter).toBeLessThanOrEqual(BUDGET_WINDOW_SECONDS);
+    expect(actualLoggedCharge).toStrictEqual(expectedLoggedCharge);
+  });
+
+  it("spends no budget on a request the per-minute limiter refuses", async () => {
+    const limiter = createFakeLimiter(false);
+    const budgetCache = createFakeBudgetCache();
+    const app = createLimitedApp(budgetCache);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    const expectedEntryCount = 0;
+    await app.request("/budgeted", requestFrom(CLIENT_ADDRESS), { LIMITER: limiter });
+    const actualEntryCount = budgetCache.cacheControls.size;
+
+    expect(actualEntryCount).toBe(expectedEntryCount);
+  });
+
+  it("fails closed: a cache that throws serves nothing", async () => {
+    const limiter = createFakeLimiter(true);
+    const app = createLimitedApp(createFakeBudgetCache({ isFailing: true }));
+
+    const expectedStatus = 500;
+    const actual = await app.request("/budgeted", requestFrom(CLIENT_ADDRESS), {
+      LIMITER: limiter,
+    });
+    const actualStatus = actual.status;
+
+    expect(actualStatus).toBe(expectedStatus);
   });
 });
 

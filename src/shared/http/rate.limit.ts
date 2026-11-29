@@ -1,8 +1,10 @@
 // Throttles the public API per client with the Workers Rate Limiting bindings declared in
-// wrangler.jsonc. A refused request answers 429 before it reads D1 (docs/rate-limiting.md).
+// wrangler.jsonc and, for the calculations, a budget per 10 minutes (request.budget.ts). A refused
+// request answers 429 before it reads D1 (docs/rate-limiting.md).
 
 import type { Context, MiddlewareHandler } from "hono";
 import { respondRateLimited } from "./problem.respond.ts";
+import { type BudgetCache, spendRequestBudget } from "./request.budget.ts";
 import { type LimiterName, logRateLimited } from "./request.log.ts";
 
 // why: the Workers RateLimit shape, restated so the node project compiles this with a fake.
@@ -14,13 +16,21 @@ interface RequestCharge {
   limiter: RequestLimiter;
   limiterName: LimiterName;
   cost: number;
+  selectBudget?: BudgetSelector;
+}
+
+interface BudgetCharge {
+  budget: BudgetCache;
+  clientKey: string;
 }
 
 type LimiterSelector<Bindings> = (bindings: Bindings) => RequestLimiter;
+type BudgetSelector = () => BudgetCache;
 
 const CLIENT_ADDRESS_HEADER = "cf-connecting-ip";
 const LOCAL_CLIENT_KEY = "local";
 const FLAT_COST = 1;
+const BUDGET_COST = 1;
 // why: a binding does not expose its window; this mirrors simple.period in wrangler.jsonc.
 const WINDOW_SECONDS = 60;
 const IPV6_GROUP_SEPARATOR = ":";
@@ -33,10 +43,16 @@ const IPV4_MAPPED_PATTERN = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
 function limitRequests<Bindings extends object>(
   limiterName: LimiterName,
   selectLimiter: LimiterSelector<Bindings>,
+  selectBudget?: BudgetSelector,
 ) {
   const middleware: MiddlewareHandler<{ Bindings: Bindings }> = async (context, next) => {
     const limiter = selectLimiter(context.env);
-    const refusal = await throttleRequest(context, { limiter, limiterName, cost: FLAT_COST });
+    const refusal = await throttleRequest(context, {
+      limiter,
+      limiterName,
+      cost: FLAT_COST,
+      selectBudget,
+    });
 
     if (refusal) {
       return refusal;
@@ -47,18 +63,46 @@ function limitRequests<Bindings extends object>(
   return middleware;
 }
 
+// why: the per-minute binding answers first, so a burst it refuses spends nothing of the budget.
 async function throttleRequest(context: Context, charge: RequestCharge) {
-  const { limiter, limiterName, cost } = charge;
+  const { limiter, limiterName, cost, selectBudget } = charge;
   const clientKey = deriveClientKey(context.req.raw);
   const { success: isAllowed } = await limiter.limit({ key: clientKey, delta: cost });
+
+  if (!isAllowed) {
+    logRateLimited(context, { limiterName, cost });
+
+    const refusal = respondRateLimited(context, { retryAfterSeconds: WINDOW_SECONDS });
+    return refusal;
+  }
+
+  if (!selectBudget) {
+    return null;
+  }
+
+  const budgetRefusal = await spendCalculationBudget(context, {
+    budget: selectBudget(),
+    clientKey,
+  });
+  return budgetRefusal;
+}
+
+async function spendCalculationBudget(context: Context, charge: BudgetCharge) {
+  const { budget, clientKey } = charge;
+  const { origin } = new URL(context.req.url);
+  const { isAllowed, retryAfterSeconds } = await spendRequestBudget(budget, {
+    origin,
+    clientKey,
+    now: Date.now(),
+  });
 
   if (isAllowed) {
     return null;
   }
 
-  logRateLimited(context, { limiterName, cost });
+  logRateLimited(context, { limiterName: "calculation-budget", cost: BUDGET_COST });
 
-  const refusal = respondRateLimited(context, { retryAfterSeconds: WINDOW_SECONDS });
+  const refusal = respondRateLimited(context, { retryAfterSeconds });
   return refusal;
 }
 
@@ -106,5 +150,5 @@ function expandIpv6Groups(address: string) {
   return groups;
 }
 
-export type { RequestLimiter };
+export type { BudgetSelector, RequestLimiter };
 export { deriveClientKey, limitRequests, throttleRequest };

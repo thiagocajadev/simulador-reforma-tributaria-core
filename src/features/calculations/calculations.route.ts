@@ -39,6 +39,7 @@ const calculationsRoute = new Hono<{ Bindings: Env }>().post(
     const refusal = await throttleRequest(context, {
       limiter: context.env.CALCULATION_RATE_LIMITER,
       limiterName: "calculation",
+      selectBudget: () => caches.default,
       cost: parsed.operation.items.length,
     });
 

@@ -65,8 +65,9 @@ The calculation steps and the documents are plain TypeScript. What is Cloudflare
 - The `*.repository.ts` files, `operation.calculate.ts`, `operation.simples.ts` and
   `src/shared/data/location.lookup.ts` take a `D1Database`: SQL over SQLite, so a port swaps the
   binding (`OPEN_DATA`) for any SQLite driver with the same `prepare`/`bind`/`all` shape.
-- `src/shared/http/rate.limit.ts` uses the Workers Rate Limiting bindings; replace it with the
-  host's limiter (`docs/rate-limiting.md`).
+- `src/shared/http/rate.limit.ts` uses the Workers Rate Limiting bindings, and
+  `src/shared/http/request.budget.ts` the Cache API; replace them with the host's limiter
+  (`docs/rate-limiting.md`).
 - `wrangler.jsonc` and `public/_headers` (`docs/deploy.md`, `docs/security.md`).
 
 ### Another document
