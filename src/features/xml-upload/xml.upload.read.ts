@@ -17,6 +17,8 @@ const NFE_ROOT = "NFe";
 const NFE_PROCESSED_ROOT = "nfeProc";
 const NFSE_ROOT = "NFSe";
 
+// why: parsed as application/xml, the text becomes a detached XMLDocument: no script runs and
+// nothing reaches the page's DOM; callers show the result as text, never as HTML.
 function readUploadedXml(text: string) {
   const parsed = new DOMParser().parseFromString(text, XML_MIME);
   const root = parsed.documentElement;

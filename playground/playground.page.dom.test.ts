@@ -67,10 +67,14 @@ function answerCalculation(operation: Operation) {
   return Promise.resolve(answer);
 }
 
+// why: the parser finds every script element, whatever its case, where a pattern would miss some.
 function readPageBody() {
   const pageText = fileSystem.readFileSync(PAGE_FILE, "utf8");
-  const body = pageText.match(/<body>([\s\S]*)<\/body>/)?.[1] ?? "";
-  const bodyWithoutScripts = body.replace(/<script[\s\S]*?<\/script>/g, "");
+  const page = new DOMParser().parseFromString(pageText, "text/html");
+  for (const script of page.querySelectorAll("script")) {
+    script.remove();
+  }
+  const bodyWithoutScripts = page.body.innerHTML;
   return bodyWithoutScripts;
 }
 

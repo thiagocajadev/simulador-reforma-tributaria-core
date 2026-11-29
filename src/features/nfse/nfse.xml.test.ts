@@ -16,6 +16,8 @@ import { writeNfseXml } from "./nfse.xml.ts";
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "../../..");
 const FIXTURE_CASE = "education-service-60pct-2026";
+const COMMENT_OPEN = "<!--";
+const COMMENT_CLOSE = "-->";
 const SAMPLE_XML_PATH = path.join(REPOSITORY_ROOT, "fixtures/danfse/sample-nfse.xml");
 const SAMPLE_SERVICE = {
   nationalTaxCode: "080101",
@@ -61,11 +63,20 @@ function buildSchoolInput() {
 
 // why: compares structure and values, not the sample's comment or its indentation.
 function normalizeXml(xml: string) {
-  const normalized = xml
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/>\s+</g, "><")
-    .trim();
+  const normalized = removeComments(xml).replace(/>\s+</g, "><").trim();
   return normalized;
+}
+
+// why: splitting at each opening leaves no "<!--" behind, which a single replace pass could.
+function removeComments(xml: string) {
+  const [head = "", ...commented] = xml.split(COMMENT_OPEN);
+  const tails = commented.map((part) => {
+    const closeIndex = part.indexOf(COMMENT_CLOSE);
+    const tail = closeIndex === -1 ? "" : part.slice(closeIndex + COMMENT_CLOSE.length);
+    return tail;
+  });
+  const withoutComments = [head, ...tails].join("");
+  return withoutComments;
 }
 
 function extractAll(xml: string, pattern: RegExp) {
