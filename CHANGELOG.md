@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.1] - 2026-12-13
 
 ### Security
 
@@ -29,6 +29,9 @@
 - Agents work through the spec-driven-guide 12.0.0 cycle, flavor `vertical-slice`: the kit is
   committed in `.ai/kit/`, `AGENTS.md` is its router, and the hand-written agent brief moved to
   `.ai/backlog/context.md` (`docs/decisions.md`, The spec-driven-guide 12 kit, committed).
+- `.github/workflows/kit-audit.yml` audits the committed kit on every pull request, and Dependabot
+  waits seven days after a release before opening its pull request (`cooldown`); security updates
+  do not wait.
 
 ## [1.1.0] - 2026-11-29
 
