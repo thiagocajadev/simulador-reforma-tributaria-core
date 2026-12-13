@@ -40,6 +40,7 @@ is a local development page.
 | `src/features/<feature>/` | One slice per feature: `*.route.ts`, `*.service.ts`, `*.repository.ts`, `*.dto.ts`, the domain, and the tests beside them |
 | `src/features/calculations/` | The regular regime and the Imposto Seletivo |
 | `src/features/simples-nacional/` | The Simples Nacional |
+| `src/features/simulator/` | The demo operations a front end loads in one click (the playground does) |
 | `src/features/nfe/`, `src/features/nfse/` | The XML, the DANFE and the DANFSe |
 | `src/features/openapi/` | The OpenAPI 3.1 document, by hand |
 | `src/shared/` | Decimal math, formatting, HTTP envelope, XML writing and XSD validation, PDF text, registries |

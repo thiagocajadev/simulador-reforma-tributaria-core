@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { checkDraft } from "@/features/calculations/operation.draft.ts";
 import { checkSimplesDraft } from "@/features/simples-nacional/simples.draft.ts";
 import { DEMO_OPERATIONS, findDemoOperation } from "./demo.operations.ts";
-import { checkDraft } from "./operation.draft.ts";
 
 describe("DEMO_OPERATIONS", () => {
   it("passes the form's own checks for every demo operation", () => {

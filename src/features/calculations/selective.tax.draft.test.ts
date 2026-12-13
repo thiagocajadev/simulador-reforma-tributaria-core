@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SelectiveTaxIncidence } from "@/features/ncm/ncm.dto.ts";
-import { findDemoOperation } from "./demo.operations.ts";
+import { findDemoOperation } from "@/features/simulator/demo.operations.ts";
 import { checkDraft, type OperationDraft, toFieldErrors } from "./operation.draft.ts";
 import {
   checkSelectiveTaxDraft,

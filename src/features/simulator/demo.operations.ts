@@ -2,6 +2,15 @@
 // case (fixtures/regime-regular, fixtures/simples-nacional), so its codes exist in the open data on
 // its date. Labels repeat what the searches return for those codes.
 
+import {
+  createDraft,
+  type OperationDraft,
+  type ProductOption,
+} from "@/features/calculations/operation.draft.ts";
+import {
+  DEFAULT_SELECTIVE_TAX_CLASSIFICATION,
+  type SelectiveTaxDraft,
+} from "@/features/calculations/selective.tax.draft.ts";
 import type { ClassificationOption } from "@/features/classifications/classifications.service.ts";
 import {
   createSimplesDraft,
@@ -9,11 +18,6 @@ import {
 } from "@/features/simples-nacional/simples.draft.ts";
 import { REFORM_STATUS } from "@/shared/content/reform.status.ts";
 import type { SearchOption } from "@/shared/data/search.option.ts";
-import { createDraft, type OperationDraft, type ProductOption } from "./operation.draft.ts";
-import {
-  DEFAULT_SELECTIVE_TAX_CLASSIFICATION,
-  type SelectiveTaxDraft,
-} from "./selective.tax.draft.ts";
 
 type DemoId = "basicFoodBasket" | "cigars" | "preschool" | "simplesNotebook";
 

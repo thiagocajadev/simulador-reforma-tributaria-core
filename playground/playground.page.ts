@@ -4,7 +4,7 @@
 
 import type { CalculationOutcome } from "@/features/calculations/calculation.service.ts";
 import type { TaxLineView } from "@/features/calculations/calculation.view.ts";
-import type { DemoId } from "@/features/calculations/demo.operations.ts";
+import type { DemoId } from "@/features/simulator/demo.operations.ts";
 import { readUploadedXml } from "@/features/xml-upload/xml.upload.read.ts";
 import { downloadFile } from "@/shared/browser/file.download.ts";
 import type { XmlDocumentKind } from "@/shared/xml/xml.schema.ts";

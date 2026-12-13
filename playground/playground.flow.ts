@@ -7,11 +7,6 @@ import {
   type CalculationOutcome,
   submitCalculation,
 } from "@/features/calculations/calculation.service.ts";
-import {
-  DEMO_OPERATIONS,
-  type DemoId,
-  findDemoOperation,
-} from "@/features/calculations/demo.operations.ts";
 import { checkDraft } from "@/features/calculations/operation.draft.ts";
 import { generateDanfePdf } from "@/features/nfe/danfe.service.ts";
 import { buildNfeDocument } from "@/features/nfe/nfe.document.ts";
@@ -22,6 +17,11 @@ import { buildNfseDocument } from "@/features/nfse/nfse.document.ts";
 import { checkNfseEligibility } from "@/features/nfse/nfse.eligibility.ts";
 import { writeNfseXml } from "@/features/nfse/nfse.xml.ts";
 import { fetchServiceItems } from "@/features/operation-indicators/operation-indicators.service.ts";
+import {
+  DEMO_OPERATIONS,
+  type DemoId,
+  findDemoOperation,
+} from "@/features/simulator/demo.operations.ts";
 import type { ApiFailure } from "@/shared/http/api.client.ts";
 import type { XmlDocumentKind } from "@/shared/xml/xml.schema.ts";
 
