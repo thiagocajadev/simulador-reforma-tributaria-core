@@ -1,0 +1,2196 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Simulador da Reforma Tributária API",
+    "version": "<package.json version>",
+    "summary": "CBS, IBS and IS of Brazil's consumption tax reform, from the open data of the Receita Federal.",
+    "description": "A public, read-only API over open data: no login, no key, nothing stored.\n\nIt is the demo of an MVP on a free Cloudflare quota: each address has a usage limit, to contain cost, and there is no SLA. Above the limit: 429 with Retry-After.\n\nTo build a service on it, run your own server from the core repository (https://github.com/thiagocajadev/simulador-reforma-tributaria-core): the API, the open data and the tests, under the MIT license.\n\nNo CORS on the data routes: a script on another site cannot read them from a browser. Servers, scripts and agents can. This document is open to every origin, so any OpenAPI reader can load it by URL.\n\nEvery response is an envelope: { ok: true, meta, data } or { ok: false, meta, error }, the error as RFC 9457 Problem Details. Every decimal is a string.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "contact": {
+      "url": "https://github.com/thiagocajadev/simulador-reforma-tributaria-core"
+    }
+  },
+  "externalDocs": {
+    "description": "README, in Portuguese",
+    "url": "https://github.com/thiagocajadev/simulador-reforma-tributaria-core#readme"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Status"
+    },
+    {
+      "name": "Codes",
+      "description": "The code tables of the open data."
+    },
+    {
+      "name": "Places and rates"
+    },
+    {
+      "name": "Calculations"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "readHealth",
+        "tags": [
+          "Status"
+        ],
+        "summary": "Report that the API answers, with its version",
+        "responses": {
+          "200": {
+            "description": "The API answers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HealthReport"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "operationId": "readOpenApi",
+        "tags": [
+          "Status"
+        ],
+        "summary": "This document",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 description, without the envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ncm": {
+      "get": {
+        "operationId": "searchNcm",
+        "tags": [
+          "Codes"
+        ],
+        "summary": "Search NCM codes (goods) valid on a date",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Search text, 2 to 60 characters. Digits and separators search by code prefix (\"0713.33\"); words search the description.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 20. Defaults to 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of NCM matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/NcmMatch"
+                          }
+                        },
+                        "hasMore": {
+                          "type": "boolean",
+                          "description": "True when more matches exist past the limit."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/nbs": {
+      "get": {
+        "operationId": "searchNbs",
+        "tags": [
+          "Codes"
+        ],
+        "summary": "Search NBS codes (services) valid on a date",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Search text, 2 to 60 characters. Digits and separators search by code prefix (\"0713.33\"); words search the description.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 20. Defaults to 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of NBS matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/NbsMatch"
+                          }
+                        },
+                        "hasMore": {
+                          "type": "boolean",
+                          "description": "True when more matches exist past the limit."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/classifications": {
+      "get": {
+        "operationId": "searchClassifications",
+        "tags": [
+          "Codes"
+        ],
+        "summary": "Search cClassTrib, or list one CST's classifications",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search text; optional with cstCode.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "cstCode",
+            "in": "query",
+            "required": false,
+            "description": "A 3-digit CST. Without q, lists its classifications.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{3}$"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 20. Defaults to 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of classifications.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ClassificationMatch"
+                          }
+                        },
+                        "hasMore": {
+                          "type": "boolean",
+                          "description": "True when more matches exist past the limit."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/classifications/selective-tax": {
+      "get": {
+        "operationId": "listSelectiveTaxClassifications",
+        "tags": [
+          "Codes"
+        ],
+        "summary": "List the Imposto Seletivo classifications valid on a date",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every IS classification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SelectiveTaxClassification"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/cst": {
+      "get": {
+        "operationId": "listCst",
+        "tags": [
+          "Codes"
+        ],
+        "summary": "List the CST codes of the IBS and the CBS valid on a date",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every CST.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/CstEntry"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/municipalities": {
+      "get": {
+        "operationId": "searchMunicipalities",
+        "tags": [
+          "Places and rates"
+        ],
+        "summary": "Search municipalities, optionally within one state",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Search text, 2 to 60 characters. Digits and separators search by code prefix (\"0713.33\"); words search the description.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "uf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 20. Defaults to 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of municipalities.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/MunicipalityMatch"
+                          }
+                        },
+                        "hasMore": {
+                          "type": "boolean",
+                          "description": "True when more matches exist past the limit."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/rates": {
+      "get": {
+        "operationId": "lookUpRates",
+        "tags": [
+          "Places and rates"
+        ],
+        "summary": "Look up the CBS, IBS UF and IBS municipal rates for a place and date",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          },
+          {
+            "name": "uf",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            }
+          },
+          {
+            "name": "municipalityCode",
+            "in": "query",
+            "required": true,
+            "description": "The 7-digit IBGE code, inside uf.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{7}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rates on the date.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RateLookupResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/operation-indicators": {
+      "get": {
+        "operationId": "lookUpOperationIndicators",
+        "tags": [
+          "Places and rates"
+        ],
+        "summary": "List the NFS-e service items and operation indicators of an NBS and cClassTrib",
+        "parameters": [
+          {
+            "name": "nbsCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{9}$"
+            }
+          },
+          {
+            "name": "cClassTrib",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{6}$"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service items of the pair.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OperationIndicatorsResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/calculations": {
+      "post": {
+        "operationId": "calculateOperation",
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Calculate the CBS, the IBS and, from 2027, the IS of an operation",
+        "description": "Regular regime, ported from the Receita Federal calculator.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Operation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every item's result and the totals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CalculationResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/simples-nacional-calculations": {
+      "post": {
+        "operationId": "calculateSimplesOperation",
+        "tags": [
+          "Calculations"
+        ],
+        "summary": "Calculate the CBS and the IBS of an operation under the Simples Nacional, from 2027",
+        "description": "Ported from the Receita Federal Simples Nacional calculator.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimplesCalculationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every item's result and the totals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SimplesCalculationResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/simples-nacional-activities": {
+      "get": {
+        "operationId": "listSimplesActivities",
+        "tags": [
+          "Codes"
+        ],
+        "summary": "List the Simples Nacional activities a document admits on a date",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Reference date, YYYY-MM-DD. Defaults to today in Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "examples": [
+                "2027-03-10"
+              ]
+            }
+          },
+          {
+            "name": "documentType",
+            "in": "query",
+            "required": true,
+            "description": "tpDoc: 55, 65 or 91.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every activity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/SuccessMeta"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SimplesActivity"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SuccessMeta": {
+        "type": "object",
+        "required": [
+          "action",
+          "traceId"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "examples": [
+              "ncm.search"
+            ]
+          },
+          "traceId": {
+            "type": "string",
+            "description": "The Cloudflare cf-ray, or a drawn UUID."
+          }
+        }
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": [
+          "ok",
+          "meta",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "action",
+              "traceId",
+              "timestamp"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "traceId": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/Problem"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 Problem Details.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "examples": [
+              "/problems/invalid-input"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_INPUT",
+              "NOT_FOUND",
+              "METHOD_NOT_ALLOWED",
+              "PAYLOAD_TOO_LARGE",
+              "RATE_LIMITED",
+              "INTERNAL"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "description": "Every field that failed, on a 400.",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "HealthReport": {
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "const": "ok"
+          },
+          "version": {
+            "type": "string",
+            "examples": [
+              "<package.json version>"
+            ]
+          }
+        }
+      },
+      "ValidityWindow": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "examples": [
+              "2027-03-10"
+            ]
+          },
+          "to": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "examples": [
+                  "2027-03-10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SelectiveTaxIncidence": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "Whether the Imposto Seletivo applies to the code on the date.",
+        "required": [
+          "hasAdValorem",
+          "adRemUnit",
+          "officialRates"
+        ],
+        "properties": {
+          "hasAdValorem": {
+            "type": "boolean"
+          },
+          "adRemUnit": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          },
+          "officialRates": {
+            "type": "object",
+            "description": "Null while the open data holds no rate; the client then sends one.",
+            "properties": {
+              "adValorem": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "A decimal as a plain string, never a JSON number."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "adRem": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "A decimal as a plain string, never a JSON number."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "NcmMatch": {
+        "type": "object",
+        "required": [
+          "ncmCode",
+          "description",
+          "context",
+          "validFrom",
+          "validTo",
+          "selectiveTax"
+        ],
+        "properties": {
+          "ncmCode": {
+            "type": "string",
+            "pattern": "^\\d{8}$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string",
+            "description": "The chapter and heading the code sits under."
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "examples": [
+              "2027-03-10"
+            ]
+          },
+          "validTo": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "examples": [
+                  "2027-03-10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectiveTax": {
+            "$ref": "#/components/schemas/SelectiveTaxIncidence"
+          },
+          "selectiveTaxWindows": {
+            "type": "array",
+            "description": "The IS rate rows over the code, to evaluate another date without searching.",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "NbsMatch": {
+        "type": "object",
+        "required": [
+          "nbsCode",
+          "description",
+          "context",
+          "validFrom",
+          "validTo"
+        ],
+        "properties": {
+          "nbsCode": {
+            "type": "string",
+            "pattern": "^\\d{9}$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "examples": [
+              "2027-03-10"
+            ]
+          },
+          "validTo": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "examples": [
+                  "2027-03-10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ClassificationMatch": {
+        "type": "object",
+        "required": [
+          "cClassTrib",
+          "description",
+          "cstCode",
+          "rateType",
+          "validFrom",
+          "validTo"
+        ],
+        "properties": {
+          "cClassTrib": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "cstCode": {
+            "type": "string",
+            "pattern": "^\\d{3}$"
+          },
+          "rateType": {
+            "type": "string"
+          },
+          "nomenclature": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "examples": [
+              "2027-03-10"
+            ]
+          },
+          "validTo": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "examples": [
+                  "2027-03-10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "SelectiveTaxClassification": {
+        "type": "object",
+        "required": [
+          "cClassTrib",
+          "description",
+          "cstCode",
+          "cstDescription",
+          "isCalculated"
+        ],
+        "properties": {
+          "cClassTrib": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "cstCode": {
+            "type": "string"
+          },
+          "cstDescription": {
+            "type": "string"
+          },
+          "isCalculated": {
+            "type": "boolean",
+            "description": "False where the treatment yields zero."
+          }
+        }
+      },
+      "CstEntry": {
+        "type": "object",
+        "required": [
+          "cstCode",
+          "description"
+        ],
+        "properties": {
+          "cstCode": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "MunicipalityMatch": {
+        "type": "object",
+        "required": [
+          "municipalityCode",
+          "name",
+          "uf"
+        ],
+        "properties": {
+          "municipalityCode": {
+            "type": "integer",
+            "description": "The 7-digit IBGE code."
+          },
+          "name": {
+            "type": "string"
+          },
+          "uf": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        }
+      },
+      "RateLookupResult": {
+        "type": "object",
+        "required": [
+          "rates",
+          "requiresNominalRates"
+        ],
+        "properties": {
+          "rates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "tax",
+                "rate",
+                "source"
+              ],
+              "properties": {
+                "tax": {
+                  "type": "string",
+                  "enum": [
+                    "CBS",
+                    "IBS_UF",
+                    "IBS_MUN"
+                  ]
+                },
+                "rate": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "A decimal as a plain string, never a JSON number."
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "standard",
+                    "reference"
+                  ]
+                }
+              }
+            }
+          },
+          "requiresNominalRates": {
+            "type": "boolean",
+            "description": "True from 2027, while the law has not fixed the rates."
+          }
+        }
+      },
+      "OperationIndicatorsResult": {
+        "type": "object",
+        "required": [
+          "nbsCode",
+          "cClassTrib",
+          "serviceItems"
+        ],
+        "properties": {
+          "nbsCode": {
+            "type": "string"
+          },
+          "cClassTrib": {
+            "type": "string"
+          },
+          "serviceItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lc116Code": {
+                  "type": "string"
+                },
+                "nationalTaxCode": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "indicators": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "indicatorCode": {
+                        "type": "string"
+                      },
+                      "incidencePlace": {
+                        "type": "string"
+                      },
+                      "operationType": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "SimplesActivity": {
+        "type": "object",
+        "required": [
+          "activityCode",
+          "description",
+          "annex",
+          "isNonTaxable"
+        ],
+        "properties": {
+          "activityCode": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "annex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isNonTaxable": {
+            "type": "boolean"
+          },
+          "annexWithoutFatorR": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "annexWithFatorR": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasIssInSimples": {
+            "type": "boolean"
+          },
+          "allowsMunicipalBenefit": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Operation": {
+        "type": "object",
+        "required": [
+          "taxEventDate",
+          "uf",
+          "municipalityCode",
+          "items"
+        ],
+        "properties": {
+          "taxEventDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The moment of the taxable event, a date and time with its offset.",
+            "examples": [
+              "2027-03-10T12:00:00-03:00"
+            ]
+          },
+          "uf": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "municipalityCode": {
+            "type": "integer"
+          },
+          "documentType": {
+            "type": "integer",
+            "description": "tpDoc: 55 NF-e, 65 NFC-e, 91 NFS-e.",
+            "examples": [
+              55
+            ]
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/OperationItem"
+            }
+          }
+        }
+      },
+      "OperationItem": {
+        "type": "object",
+        "required": [
+          "itemNumber",
+          "cstCode",
+          "cClassTrib",
+          "baseAmount"
+        ],
+        "properties": {
+          "itemNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "ncmCode": {
+            "type": "string",
+            "description": "Goods: the 8-digit NCM."
+          },
+          "nbsCode": {
+            "type": "string",
+            "description": "Services: the 9-digit NBS."
+          },
+          "cstCode": {
+            "type": "string",
+            "pattern": "^\\d{3}$"
+          },
+          "cClassTrib": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          },
+          "baseAmount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "A decimal as a plain string, never a JSON number."
+          },
+          "nominalRates": {
+            "type": "object",
+            "description": "Required from 2027, while the law has not fixed the rates. Percentages.",
+            "properties": {
+              "cbsRate": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "ibsUfRate": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "ibsMunRate": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              }
+            }
+          },
+          "selectiveTax": {
+            "type": "object",
+            "description": "The Imposto Seletivo group (NF-e and NFC-e, from 2027). Ad valorem in percent; ad rem in reais per unit, times quantity.",
+            "required": [
+              "cstCode",
+              "cClassTrib"
+            ],
+            "properties": {
+              "cstCode": {
+                "type": "string"
+              },
+              "cClassTrib": {
+                "type": "string"
+              },
+              "adValoremRate": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "adRemRate": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "quantity": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "unit": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "CalculationResult": {
+        "type": "object",
+        "required": [
+          "items",
+          "totals",
+          "dataVersion"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "One result per item, by status: calculated or simulated (with taxes), rejected (with violations) or notImplemented (with a reason).",
+            "items": {
+              "type": "object",
+              "required": [
+                "itemNumber",
+                "status"
+              ],
+              "properties": {
+                "itemNumber": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "calculated",
+                    "simulated",
+                    "rejected",
+                    "notImplemented"
+                  ]
+                },
+                "cstCode": {
+                  "type": "string"
+                },
+                "cClassTrib": {
+                  "type": "string"
+                },
+                "taxes": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "baseAmount, cbs, ibsUf, ibsMun (each with rate, effectiveRate, amount and calculationSteps) and ibsAmount."
+                },
+                "selectiveTax": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "The IS group as calculated, with its amount."
+                },
+                "violations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "ruleCode": {
+                        "type": "string",
+                        "examples": [
+                          "REG-004"
+                        ]
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "baseAmount": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "cbsAmount": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "ibsUfAmount": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "ibsMunAmount": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "ibsAmount": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "selectiveTaxAmount": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              }
+            }
+          },
+          "dataVersion": {
+            "type": "string",
+            "description": "The open data version, such as V0073."
+          }
+        }
+      },
+      "SimplesCalculationRequest": {
+        "type": "object",
+        "description": "NF-e and NFC-e send crt and a rate pair per item; the NFS-e sends simplesOption, the assessment regimes and effectiveRates, with exactly one item.",
+        "required": [
+          "taxEventDate",
+          "documentType",
+          "items"
+        ],
+        "properties": {
+          "taxEventDate": {
+            "type": "string",
+            "format": "date",
+            "examples": [
+              "2027-03-10"
+            ]
+          },
+          "documentType": {
+            "type": "integer",
+            "examples": [
+              55
+            ]
+          },
+          "crt": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "ibsCbsRegime": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "simplesOption": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "ibsCbsAssessmentRegime": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "simplesTaxesAssessmentRegime": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "governmentEntity": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "effectiveRates": {
+            "type": "object",
+            "description": "The company's PGDAS row: a rate pair per annex."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "itemNumber",
+                "cClassTrib",
+                "baseAmount"
+              ],
+              "properties": {
+                "itemNumber": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999
+                },
+                "activityCode": {
+                  "type": "string"
+                },
+                "cClassTrib": {
+                  "type": "string"
+                },
+                "ncmCode": {
+                  "type": "string"
+                },
+                "nbsCode": {
+                  "type": "string"
+                },
+                "baseAmount": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "A decimal as a plain string, never a JSON number."
+                },
+                "selectiveTaxAmount": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "The item's IS, passed through to the total. 0.00 when absent."
+                },
+                "cbsSimplesRate": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "A decimal as a plain string, never a JSON number."
+                },
+                "ibsSimplesRate": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "A decimal as a plain string, never a JSON number."
+                },
+                "issTaxation": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                  ],
+                  "description": "NFS-e: how the ISS is taxed; required for the activities with the ISS in the Simples (VSN-036)."
+                },
+                "issWithholding": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3
+                  ],
+                  "description": "NFS-e: the ISS withholding, with issTaxation 1 (VSN-037)."
+                },
+                "municipalBenefit": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                  ],
+                  "description": "NFS-e: the municipal ISS benefit, for activities 12 and 13 (VSN-038)."
+                }
+              }
+            }
+          }
+        }
+      },
+      "SimplesCalculationResult": {
+        "type": "object",
+        "required": [
+          "items",
+          "totals",
+          "dataVersion"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "itemNumber",
+                "status"
+              ],
+              "properties": {
+                "itemNumber": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "calculated",
+                    "notCalculated",
+                    "rejected",
+                    "notImplemented"
+                  ]
+                },
+                "baseAmount": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "A decimal as a plain string, never a JSON number."
+                },
+                "cbs": {
+                  "type": "object",
+                  "description": "rate, dueAmount, pendingAmount, steps."
+                },
+                "ibs": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Null with CRT 2."
+                },
+                "selectiveTaxAmount": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$",
+                      "description": "A decimal as a plain string, never a JSON number."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "itemTotal": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "A decimal as a plain string, never a JSON number."
+                }
+              }
+            }
+          },
+          "totals": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "grossRevenue": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "A decimal as a plain string, never a JSON number."
+              },
+              "baseAmount": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "A decimal as a plain string, never a JSON number."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ibsDueAmount": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "A decimal as a plain string, never a JSON number."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cbsDueAmount": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "A decimal as a plain string, never a JSON number."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "selectiveTaxAmount": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "A decimal as a plain string, never a JSON number."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "taxTotal": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "A decimal as a plain string, never a JSON number."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "dataVersion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "InvalidInput": {
+        "description": "INVALID_INPUT: a parameter or the body failed; error.errors lists every field. A body over 32 KB gets it too.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "RATE_LIMITED: the address went past its usage limit; Retry-After says how many seconds to wait.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Seconds to wait."
+          }
+        }
+      },
+      "Internal": {
+        "description": "INTERNAL: an unexpected failure, logged with the traceId.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      }
+    }
+  }
+}

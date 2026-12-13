@@ -53,6 +53,10 @@ findings that cost the most to learn. A new decision goes here, with the date an
 - A test names its values `actual` and `expected` and follows arrange, act, assert.
 - A new rule comes with a golden case captured from the official calculator when the calculator
   covers it (`docs/upstream.md`).
+- Output written for others is compared byte for byte with a versioned file in `__snapshots__/`
+  (`toMatchFileSnapshot`): the NF-e XML of every golden case, the NFS-e XML of the DANFSe sample
+  and the OpenAPI document, with the package version pinned to a placeholder. A changed snapshot is
+  a decision: the commit says why the output changed. Biome leaves `__snapshots__/` alone.
 
 ### Line endings
 

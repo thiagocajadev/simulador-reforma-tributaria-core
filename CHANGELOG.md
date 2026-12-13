@@ -18,6 +18,8 @@
 
 ### Changed
 
+- Byte-for-byte snapshots of the NF-e XML of every golden case, the NFS-e XML of the DANFSe
+  sample and the OpenAPI document (`__snapshots__/`): a changed byte shows as a diff in review.
 - The security baseline at OWASP ASVS 5.0.0 level 1, with its sources read on 2026-12-13
   (`.ai/backlog/context.md`), each level 1 requirement checked against the code and the deadline
   for replacing a vulnerable dependency, by severity and reach (`docs/security.md`).

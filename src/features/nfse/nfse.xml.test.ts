@@ -88,6 +88,15 @@ describe("writeNfseXml", () => {
   const sampleXml = readFileSync(SAMPLE_XML_PATH, "utf8");
   const actualXml = writeNfseXml(buildNfseDocument(buildSchoolInput()));
 
+  // why: a byte that changes in the XML must show as a diff of the snapshot in review (testing.md,
+  // Golden Snapshots). Update it only when the commit says why.
+  it("matches its snapshot byte for byte: the DANFSe sample's service", async () => {
+    const expectedSnapshotPath = "./__snapshots__/education-service-60pct-2026.nfse.xml";
+    const actual = writeNfseXml(buildNfseDocument(buildSchoolInput()));
+
+    await expect(actual).toMatchFileSnapshot(expectedSnapshotPath);
+  });
+
   it("passes the official NFS-e XSD the upstream ships", async () => {
     const expected = { isValid: true };
     const actual = await checkXmlAgainstSchema({ xml: actualXml, kind: "nfse" });

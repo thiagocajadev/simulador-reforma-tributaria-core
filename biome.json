@@ -12,6 +12,7 @@
       "!**/.ai",
       "!**/upstream",
       "!**/fixtures",
+      "!**/__snapshots__",
       "!**/dist",
       "!**/worker-configuration.d.ts"
     ]

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">
+  <infNFSe Id="NFS43149022212345678000195000000000000126031234567890">
+    <xLocEmi>Porto Alegre</xLocEmi>
+    <xLocPrestacao>Porto Alegre</xLocPrestacao>
+    <nNFSe>1</nNFSe>
+    <cLocIncid>4314902</cLocIncid>
+    <xLocIncid>Porto Alegre</xLocIncid>
+    <xTribNac>Ensino regular pré-escolar, fundamental, médio e superior.</xTribNac>
+    <verAplic>simulador-1.0</verAplic>
+    <ambGer>2</ambGer>
+    <tpEmis>1</tpEmis>
+    <cStat>100</cStat>
+    <dhProc>2026-03-10T10:00:00-03:00</dhProc>
+    <nDFSe>1</nDFSe>
+    <emit>
+      <CNPJ>12345678000195</CNPJ>
+      <IM>12345</IM>
+      <xNome>Prestador Exemplo de Simulação Ltda</xNome>
+      <enderNac>
+        <xLgr>Rua Fictícia</xLgr>
+        <nro>100</nro>
+        <xBairro>Centro</xBairro>
+        <cMun>4314902</cMun>
+        <UF>RS</UF>
+        <CEP>00000000</CEP>
+      </enderNac>
+      <email>contato@exemplo.invalid</email>
+    </emit>
+    <valores>
+      <vBC>1200.00</vBC>
+      <vLiq>1200.00</vLiq>
+    </valores>
+    <IBSCBS>
+      <cLocalidadeIncid>4314902</cLocalidadeIncid>
+      <xLocalidadeIncid>Porto Alegre</xLocalidadeIncid>
+      <valores>
+        <vBC>1200.00</vBC>
+        <uf>
+          <pIBSUF>0.10</pIBSUF>
+          <pRedAliqUF>60.00</pRedAliqUF>
+          <pAliqEfetUF>0.04</pAliqEfetUF>
+        </uf>
+        <mun>
+          <pIBSMun>0.00</pIBSMun>
+          <pRedAliqMun>60.00</pRedAliqMun>
+          <pAliqEfetMun>0.00</pAliqEfetMun>
+        </mun>
+        <fed>
+          <pCBS>0.90</pCBS>
+          <pRedAliqCBS>60.00</pRedAliqCBS>
+          <pAliqEfetCBS>0.36</pAliqEfetCBS>
+        </fed>
+      </valores>
+      <totCIBS>
+        <vTotNF>1204.80</vTotNF>
+        <gIBS>
+          <vIBSTot>0.48</vIBSTot>
+          <gIBSUFTot>
+            <vIBSUF>0.48</vIBSUF>
+          </gIBSUFTot>
+          <gIBSMunTot>
+            <vIBSMun>0.00</vIBSMun>
+          </gIBSMunTot>
+        </gIBS>
+        <gCBS>
+          <vCBS>4.32</vCBS>
+        </gCBS>
+      </totCIBS>
+    </IBSCBS>
+    <DPS versao="1.01">
+      <infDPS Id="DPS431490221234567800019500001000000000000001">
+        <tpAmb>2</tpAmb>
+        <dhEmi>2026-03-10T10:00:00-03:00</dhEmi>
+        <verAplic>simulador-1.0</verAplic>
+        <serie>1</serie>
+        <nDPS>1</nDPS>
+        <dCompet>2026-03-10</dCompet>
+        <tpEmit>1</tpEmit>
+        <cLocEmi>4314902</cLocEmi>
+        <prest>
+          <CNPJ>12345678000195</CNPJ>
+          <regTrib>
+            <opSimpNac>1</opSimpNac>
+            <regEspTrib>0</regEspTrib>
+          </regTrib>
+        </prest>
+        <toma>
+          <CPF>12345678900</CPF>
+          <xNome>Tomador Exemplo da Silva</xNome>
+          <end>
+            <endNac>
+              <cMun>4314902</cMun>
+              <CEP>00000000</CEP>
+            </endNac>
+            <xLgr>Avenida Imaginária</xLgr>
+            <nro>200</nro>
+            <xBairro>Centro</xBairro>
+          </end>
+          <email>tomador@exemplo.invalid</email>
+        </toma>
+        <serv>
+          <locPrest>
+            <cLocPrestacao>4314902</cLocPrestacao>
+          </locPrest>
+          <cServ>
+            <cTribNac>080101</cTribNac>
+            <xDescServ>Mensalidade escolar de março de 2026 (ensino fundamental). Documento fictício gerado para simulação.</xDescServ>
+            <cNBS>122011200</cNBS>
+          </cServ>
+          <infoCompl>
+            <xInfComp>Simulação da Reforma Tributária do Consumo (LC 214/2025). Documento fictício, sem valor fiscal.</xInfComp>
+          </infoCompl>
+        </serv>
+        <valores>
+          <vServPrest>
+            <vServ>1200.00</vServ>
+          </vServPrest>
+          <trib>
+            <tribMun>
+              <tribISSQN>1</tribISSQN>
+              <tpRetISSQN>1</tpRetISSQN>
+            </tribMun>
+            <totTrib>
+              <pTotTribSN>0.00</pTotTribSN>
+            </totTrib>
+          </trib>
+        </valores>
+        <IBSCBS>
+          <finNFSe>0</finNFSe>
+          <indFinal>1</indFinal>
+          <cIndOp>030101</cIndOp>
+          <indDest>0</indDest>
+          <valores>
+            <trib>
+              <gIBSCBS>
+                <CST>200</CST>
+                <cClassTrib>200028</cClassTrib>
+              </gIBSCBS>
+            </trib>
+          </valores>
+        </IBSCBS>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+  <Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+    <SignedInfo>
+      <CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></CanonicalizationMethod>
+      <SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></SignatureMethod>
+      <Reference URI="#NFS43149022212345678000195000000000000126031234567890">
+        <Transforms>
+          <Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></Transform>
+          <Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></Transform>
+        </Transforms>
+        <DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></DigestMethod>
+        <DigestValue>UkVTVU1PIFNJTVVMQURP</DigestValue>
+      </Reference>
+    </SignedInfo>
+    <SignatureValue>QVNTSU5BVFVSQSBTSU1VTEFEQSwgU0VNIFZBTE9S</SignatureValue>
+    <KeyInfo>
+      <X509Data>
+        <X509Certificate>U0lNVUxBREE=</X509Certificate>
+      </X509Data>
+    </KeyInfo>
+  </Signature>
+</NFSe>
