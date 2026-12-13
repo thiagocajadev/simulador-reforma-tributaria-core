@@ -18,6 +18,9 @@
 
 ### Changed
 
+- The security baseline at OWASP ASVS 5.0.0 level 1, with its sources read on 2026-12-13
+  (`.ai/backlog/context.md`), each level 1 requirement checked against the code and the deadline
+  for replacing a vulnerable dependency, by severity and reach (`docs/security.md`).
 - Agents work through the spec-driven-guide 12.0.0 cycle, flavor `vertical-slice`: the kit is
   committed in `.ai/kit/`, `AGENTS.md` is its router, and the hand-written agent brief moved to
   `.ai/backlog/context.md` (`docs/decisions.md`, The spec-driven-guide 12 kit, committed).

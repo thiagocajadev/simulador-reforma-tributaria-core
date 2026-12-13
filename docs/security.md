@@ -25,6 +25,58 @@ To report a vulnerability: `SECURITY.md`.
 The D1 `database_id` in `wrangler.jsonc` is a placeholder here; a real one is not a secret either,
 since using it requires an API token of the account.
 
+| Dependencies | Result |
+| --- | --- |
+| Known advisories | `npm audit`: 0 vulnerabilities on 2026-12-13, after v1.1.1 closed GHSA-37g9-w4hg-h9qr (ws, in the local runtime only). GHSA-hrxw-jjj6-2g2j (dompurify below 3.5.0, through jspdf) never reached the lock, which holds 3.5.0. |
+| Updates | Dependabot opens grouped weekly pull requests seven days after a release (Workflow, above); a release adopted by hand waits the same seven days, unless it fixes an advisory that reaches the core. The deadlines for a vulnerable dependency are below. |
+
+## Vulnerable dependencies
+
+How soon a dependency with a known advisory is replaced, counted from the day a fixed release exists
+(Dependabot's security update or `npm audit`, whichever reports it first). "Reaches the core" means
+the vulnerable code runs in the deployed Worker, or in a browser through the code a front end takes
+from `src/`; a development tool, a test runtime or a function the core never calls does not.
+
+| Advisory | Deadline | How |
+| --- | --- | --- |
+| Critical or high that reaches the core | 2 days | A `fix:` release on its own; the seven-day cooldown is waived. |
+| Moderate or low that reaches the core | 14 days | A `fix:` release, the cooldown kept when it fits the deadline. |
+| Any severity that does not reach the core | 30 days | The next grouped bump, after the cooldown; the release notes say why it did not reach the core. |
+| No fixed release yet | Until one exists | The advisory, why the core is or is not exposed, and any mitigation go into this file; checked again at every `audit:`. |
+
+A dependency past its deadline is a finding of the next `audit:`.
+
+## ASVS level 1
+
+The core is held to OWASP ASVS 5.0.0, level 1 (`.ai/backlog/context.md`, Security baseline). Of its 70
+level 1 requirements, read from the official CSV on 2026-12-13, many assume accounts, sessions,
+tokens, OAuth, cookies, cryptography of the application's own or WebSockets, and none of those exists
+here: V6.2 to V6.4 (passwords and credentials), V7 (sessions), V9 (self-contained tokens), V10 (OAuth),
+V11 (nothing is encrypted or hashed; the test signature hashes nothing, below), V3.3.1 (no cookie),
+V3.5 (no state-changing or authenticated function, so no CSRF target), V4.4.1 (no WebSocket), V14.3.1
+(no authenticated data) and V2.3.1 (no multi-step flow). The rest, checked on 2026-12-13 against the
+code (the core deploys nowhere of its own, so a fork checks the transport rows on its deploy):
+
+| Requirement | Result |
+| --- | --- |
+| V1.2.1 to V1.2.3, V3.2.2 output encoding | The XML writer escapes every value (`xml.write.ts`); PDF text is flattened (`pdf.text.ts`); the playground writes through `textContent`; no `innerHTML`. |
+| V1.2.4 database injection | Every D1 statement is a SQL constant with `bind()`; the SQL builders interpolate only module constants (`calculation.queries.ts`). |
+| V1.2.5, V1.3.1, V1.3.2 | No OS command, no rich-text HTML, no `eval`; `'wasm-unsafe-eval'` in `public/_headers` compiles WebAssembly only. |
+| V1.5.1 XXE | The uploaded XML is read in the browser with DOMParser, which fetches no external entity (`xml.upload.read.ts`); the XSD validator (xmllint-wasm) runs with no network, on the schema files it is given. The Worker parses no XML. |
+| V2.1.1, V2.2.1, V2.2.2 input validation | Each route parses and caps its input in the Worker (Input limits, below), and the OpenAPI document states the shapes. |
+| V3.2.1 rendering context | `nosniff`, `default-src 'none'` and a declared content type on every API answer. |
+| V3.4.1 HSTS of a year or more | The Worker sends `max-age=31536000; includeSubDomains` (`security.headers.ts`). A zone's own HSTS setting replaces it, so a fork that turns HSTS on in its zone sets a year or more there. |
+| V3.4.2 CORS | Only `/api/openapi.json` answers `Access-Control-Allow-Origin: *`, a fixed value on a public document with no credentials; no other route sends CORS. |
+| V4.1.1 content type with charset | Every JSON answer is `application/json; charset=utf-8` (`security.headers.ts`, since v1.1.1). |
+| V5.2.1, V5.2.2, V5.3 files | The core accepts no file: the XML upload reader runs in a front end's browser and parses text as XML only, and the size cap belongs to that front end. Nothing is stored or served. |
+| V6.1.1 anti-automation documented | `docs/rate-limiting.md`. |
+| V8.1.1 to V8.3.1 authorization | Every route is public and read-only by design; no data belongs to anyone. |
+| V12.1.1, V12.2.1, V12.2.2 TLS | Cloudflare terminates TLS with a publicly trusted certificate on `workers.dev` or the fork's zone; the minimum TLS version is the zone's setting. The Worker calls no outside service. |
+| V13.4.1 no `.git` exposed | The Worker serves no file: `wrangler.jsonc` declares no static assets, so no path reaches `.git`. |
+| V14.2.1 no sensitive data in URLs | The GET searches carry public codes and words only. |
+| V15.1.1, V15.2.1 update timeframes | Vulnerable dependencies, above: a deadline per severity and reach. The ws advisory reached no deployed path (30 days); v1.1.1 replaced it 9 days after the first Cloudflare release that carried the fix (@cloudflare/vite-plugin 1.72.1, 2026-12-04). |
+| V15.3.1 only the fields needed | Not checked route by route on 2026-12-13. The data is public open data, so a field too many discloses nothing private. |
+
 ## Input limits
 
 | Route | Limits |

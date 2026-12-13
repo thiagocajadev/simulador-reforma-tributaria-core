@@ -72,6 +72,25 @@ is a local development page.
 3. Run `npm run check`; fix what fails instead of skipping it.
 4. Update the docs the change touches, and `docs/decisions.md` when it is a decision.
 
+## Security baseline
+
+**Date:** 2026-12-13 · **ASVS level:** L1 (no login, no money, no personal data; developer, audit: spec-driven-guide 12, 2026-12-13)
+**Threat model:** STRIDE per surface; mitigations and the L1 check in `docs/security.md`, ASVS level 1.
+- Public API `/api/*` (searches, calculations, OpenAPI): denial of service against the Free plan quota (per-minute rate limiting bindings, the calculation budget, input caps); tampering through injection (D1 statements bound, FTS5 terms quoted); information disclosure (no personal data held, logs without the client address). No spoofing or repudiation surface: no account exists.
+- Work done in the browser of a front end built on the core (the XML writers, the PDFs, the XSD validator, the uploaded XML reader): script injection (XML escaped, PDF text flattened, text rendered through `textContent`), XXE (DOMParser fetches no external entity; xmllint-wasm runs with no network). The core deploys no page; `public/_headers` is the policy a front end should ship.
+- Supply chain and delivery: a malicious or vulnerable package (Dependabot weekly with a 7-day cooldown, `npm audit`), the workflows (actions pinned by SHA, no secret), the kit (`kit-audit.yml`).
+**Sources read:**
+- OWASP Top 10:2025, https://top10.owasp.org/2025/, 2026-12-13
+- OWASP ASVS 5.0.0 (2025-05-30), https://asvs.owasp.org/ and its CSV, https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv, 2026-12-13 (70 level 1 requirements)
+- OWASP HTTP Headers Cheat Sheet, https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html, 2026-12-13
+- Cloudflare Workers security model, https://developers.cloudflare.com/workers/reference/security-model/, 2026-12-13
+- Cloudflare D1 prepared statements, https://developers.cloudflare.com/d1/worker-api/prepared-statements/, 2026-12-13
+- Cloudflare rate limiting binding, https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/, 2026-12-13
+- Dependabot options, cooldown, https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference, 2026-12-13
+**Advisories:**
+- GHSA-37g9-w4hg-h9qr (CVE-2026-140009), https://github.com/advisories/GHSA-37g9-w4hg-h9qr, ws 8.21.0 and 8.22.0 in the local runtime: fixed in v1.1.1 (ws 8.23.1).
+- GHSA-hrxw-jjj6-2g2j (CVE-2026-144292), https://github.com/advisories/GHSA-hrxw-jjj6-2g2j, dompurify below 3.5.0 through jspdf: not present, the lock holds 3.5.0.
+
 ## Partner
 
 Dev Partner is the Founder/Dev. Say "Hello Dev". Communication in English.
