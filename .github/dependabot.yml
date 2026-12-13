@@ -1,6 +1,8 @@
 # Weekly update pull requests for the npm packages and the pinned GitHub Actions.
 # The check workflow runs on each one through its pull_request trigger.
 # The upstream submodules are left out on purpose: a new pin means running the golden cases again.
+# A release waits seven days before its pull request opens (docs/security.md, Dependencies): a
+# malicious release is often caught within days. Security updates never wait; cooldown skips them.
 
 version: 2
 updates:
@@ -9,6 +11,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     ignore:
       # why: @types/node follows the oldest Node in engines (24), so the code uses no API 24 lacks.
       - dependency-name: "@types/node"
@@ -23,6 +27,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
