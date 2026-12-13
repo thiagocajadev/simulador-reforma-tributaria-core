@@ -11,6 +11,11 @@
   dompurify, through jspdf, is already 3.5.0, which `npm audit` does not flag. `npm audit`
   (2026-12-13): 0 vulnerabilities.
 
+### Fixed
+
+- Every API answer in JSON declares `application/json; charset=utf-8`, as ASVS 5.0.0 V4.1.1
+  asks; Hono's `json()` sent the media type bare (`security.headers.ts`).
+
 ### Changed
 
 - Agents work through the spec-driven-guide 12.0.0 cycle, flavor `vertical-slice`: the kit is

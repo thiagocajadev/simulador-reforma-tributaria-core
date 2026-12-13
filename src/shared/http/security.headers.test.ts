@@ -1,7 +1,8 @@
 import fileSystem from "node:fs";
 import path from "node:path";
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { API_SECURITY_HEADERS } from "./security.headers.ts";
+import { API_SECURITY_HEADERS, applySecurityHeaders } from "./security.headers.ts";
 
 const STATIC_HEADERS_FILE = path.resolve(
   import.meta.dirname,
@@ -26,7 +27,30 @@ function readStaticHeaders() {
   return headers;
 }
 
+function createProbeApp() {
+  const app = new Hono();
+  app.use("*", applySecurityHeaders);
+  app.get("/xml", (context) => context.body("<a/>", 200, { "Content-Type": "application/xml" }));
+  app.get("/declared", (context) =>
+    context.body("{}", 200, { "Content-Type": "application/json; charset=utf-16" }),
+  );
+  return app;
+}
+
 describe("security headers", () => {
+  it("leave a content type that is not JSON, or that declares its charset, as it was", async () => {
+    const app = createProbeApp();
+
+    const expected = ["application/xml", "application/json; charset=utf-16"];
+    const actualXml = await app.request("/xml");
+    const actualDeclared = await app.request("/declared");
+    const actual = [actualXml, actualDeclared].map((response) =>
+      response.headers.get("content-type"),
+    );
+
+    expect(actual).toStrictEqual(expected);
+  });
+
   it("send the same transport, sniffing and framing rules on the pages and on the API", () => {
     const staticHeaders = readStaticHeaders();
 

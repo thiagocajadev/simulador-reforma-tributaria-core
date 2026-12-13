@@ -21,6 +21,10 @@ const OPEN_DOCUMENT_HEADERS: Record<string, string> = {
   "Cross-Origin-Resource-Policy": "cross-origin",
 };
 
+// why: ASVS 5.0.0 V4.1.1 asks the charset beside the media type; Hono's json() sends it bare.
+const JSON_MEDIA_TYPE = "application/json";
+const JSON_CONTENT_TYPE = `${JSON_MEDIA_TYPE}; charset=utf-8`;
+
 const applySecurityHeaders: MiddlewareHandler = async (context, next) => {
   await next();
 
@@ -32,6 +36,20 @@ const applySecurityHeaders: MiddlewareHandler = async (context, next) => {
   for (const [name, value] of Object.entries(headers)) {
     context.res.headers.set(name, value);
   }
+
+  declareJsonCharset(context.res.headers);
 };
+
+function declareJsonCharset(headers: Headers) {
+  const contentType = headers.get("Content-Type") ?? "";
+  const isBareJson =
+    contentType.split(";")[0]?.trim() === JSON_MEDIA_TYPE && !contentType.includes("charset");
+
+  if (!isBareJson) {
+    return;
+  }
+
+  headers.set("Content-Type", JSON_CONTENT_TYPE);
+}
 
 export { API_SECURITY_HEADERS, applySecurityHeaders, OPEN_DOCUMENT_HEADERS };

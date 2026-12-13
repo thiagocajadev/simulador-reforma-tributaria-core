@@ -94,6 +94,19 @@ describe("API app", () => {
     expect(actualHeaders).toStrictEqual(expectedHeaders);
   });
 
+  it("declares UTF-8 beside the JSON media type, on a 200 and on a 404", async () => {
+    const app = createApiApp();
+
+    const expected = ["application/json; charset=utf-8", "application/json; charset=utf-8"];
+    const actualDocument = await app.request("/api/openapi.json");
+    const actualMissing = await app.request("/api/missing");
+    const actual = [actualDocument, actualMissing].map((response) =>
+      response.headers.get("content-type"),
+    );
+
+    expect(actual).toStrictEqual(expected);
+  });
+
   it("answers an unhandled error with a 500 problem envelope and no internals", async () => {
     const app = createApiApp();
     const internalMessage = "database password leaked in stack";
