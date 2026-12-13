@@ -20,7 +20,7 @@ To report a vulnerability: `SECURITY.md`.
 | Unsafe APIs | No `eval`, no `innerHTML` (the playground writes text through `textContent` only). Text typed into a note is escaped in the XML (`xml.write.ts`) and flattened before the PDF (`pdf.text.ts`). |
 | Search | Searches quote every word before FTS5 `MATCH` (`search.match.ts`). |
 | Personal data | The fixtures and the sample NFS-e hold fictitious parties only: CNPJ `12.345.678/0001-95`, CPF `123.456.789-00`, `exemplo.invalid` addresses, "Rua Fictícia". |
-| Workflow | `.github/workflows/check.yml`: `permissions: contents: read`, every action pinned by commit SHA, `persist-credentials: false`, and no secret at all, so a fork's pull request runs the same check. Dependabot opens weekly update pull requests for npm and the actions, seven days after a release (`cooldown` in `.github/dependabot.yml`); security updates do not wait. |
+| Workflow | `.github/workflows/check.yml`: `permissions: contents: read`, every action pinned by commit SHA, `persist-credentials: false`, and no secret at all, so a fork's pull request runs the same check. `.github/workflows/kit-audit.yml` audits the committed agent kit on every pull request against the spec-driven-guide release the base branch pins, with no write access and no secret. Dependabot opens weekly update pull requests for npm and the actions, seven days after a release (`cooldown` in `.github/dependabot.yml`); security updates do not wait. |
 
 The D1 `database_id` in `wrangler.jsonc` is a placeholder here; a real one is not a secret either,
 since using it requires an API token of the account.
