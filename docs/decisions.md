@@ -29,6 +29,9 @@ findings that cost the most to learn. A new decision goes here, with the date an
 - Errors are values (`Result`, discriminated unions), not control flow; `try` sits at the boundary.
 - A comment says why, never what, and starts with `// why:` when it records a hidden constraint.
 - Biome formats and lints (`biome.json`): two spaces, double quotes, line width 100.
+- No import cycle between two slices, and `calculations` and `rates`, which other slices build on,
+  are reached through their public files only (`src/features/features.boundaries.test.ts`). A file
+  another slice needs joins that list on purpose.
 
 ### Numbers and data
 

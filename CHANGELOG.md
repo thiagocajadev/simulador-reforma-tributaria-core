@@ -18,6 +18,9 @@
 
 ### Changed
 
+- The demo operations moved from `calculations/` to their own slice, `src/features/simulator/`:
+  they import the Simples Nacional, which imports `calculations`, so the two slices imported each
+  other. `features.boundaries.test.ts` now fails on any import cycle between slices.
 - Byte-for-byte snapshots of the NF-e XML of every golden case, the NFS-e XML of the DANFSe
   sample and the OpenAPI document (`__snapshots__/`): a changed byte shows as a diff in review.
 - The security baseline at OWASP ASVS 5.0.0 level 1, with its sources read on 2026-12-13
