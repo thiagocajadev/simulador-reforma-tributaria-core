@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Security
+
+- ws 8.23.1, past GHSA-37g9-w4hg-h9qr (CVE-2026-140009, memory exhaustion through automatic pong
+  replies), high, in the local runtime only: @cloudflare/vite-plugin 1.72.1,
+  @cloudflare/vitest-plugin 1.10.3 and wrangler 4.171.0, which share miniflare 5.20261201.0-beta.
+  Each was out seven days or more (Dependabot's cooldown). The deployed Worker never loads ws.
+  dompurify, through jspdf, is already 3.5.0, which `npm audit` does not flag. `npm audit`
+  (2026-12-13): 0 vulnerabilities.
+
 ### Changed
 
 - Agents work through the spec-driven-guide 12.0.0 cycle, flavor `vertical-slice`: the kit is
