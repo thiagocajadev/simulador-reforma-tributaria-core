@@ -125,9 +125,10 @@ O que mudou em cada versão está no [CHANGELOG.md](CHANGELOG.md).
 
 O repositório oferece **AX** (Agent eXperience): documentos escritos para que um agente entenda o projeto e trabalhe nele sem adivinhar.
 
-1. [`AGENTS.md`](AGENTS.md): o ponto de partida, com os comandos, as convenções e o que nunca fazer.
-2. [`docs/decisions.md`](docs/decisions.md): cada decisão do projeto, com a data e o motivo.
-3. [`docs/porting.md`](docs/porting.md): como portar o simulador para outro tributo, outro host ou outro documento.
+1. [`AGENTS.md`](AGENTS.md): o ponto de partida, o roteador do [spec-driven-guide](https://www.npmjs.com/package/spec-driven-guide) com o ciclo SPEC, PLAN, CODE, TEST e END.
+2. [`.ai/backlog/context.md`](.ai/backlog/context.md): o projeto para o agente, com os comandos, as convenções e o que nunca fazer.
+3. [`docs/decisions.md`](docs/decisions.md): cada decisão do projeto, com a data e o motivo.
+4. [`docs/porting.md`](docs/porting.md): como portar o simulador para outro tributo, outro host ou outro documento.
 
 ## Documentação
 

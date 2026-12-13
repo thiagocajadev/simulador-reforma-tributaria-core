@@ -137,6 +137,15 @@ longer than 60 seconds (`src/shared/http/request.budget.ts`).
 API, the ETL, the golden fixtures, the tests and these docs. It has no site; the playground is a local
 development page. A front end is built on the API.
 
+### The spec-driven-guide 12 kit, committed
+
+2026-12-13, by the developer. Agents work through the spec-driven-guide 12.0.0 cycle (SPEC, PLAN,
+CODE, TEST, END), flavor `vertical-slice`. `AGENTS.md` is the kit's router and
+must match its canon byte for byte (`npx spec-driven-guide@12.0.0 audit --require kit,router`), so
+the hand-written agent brief moved to `.ai/backlog/context.md`, which the router reads first. The kit
+(`.ai/kit/`) and the team backlog are versioned; `session.md` and `impact-map.md` stay local. Biome
+leaves `.ai/` alone: the kit is the package's code, checked by its own audit.
+
 ## Findings worth knowing
 
 - **Rates from 2027 are input.** The open data holds reference rates for 2026 only (CBS 0.9%, IBS UF

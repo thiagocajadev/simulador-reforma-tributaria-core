@@ -1,0 +1,108 @@
+# SDG kit audit. Compares the committed kit with the release the base branch
+# pins, on every pull request.
+#
+# Inert until copied to .github/workflows/ in the consuming project.
+#
+# `.ai/kit/` is committed, so a pull request can edit a kit file and its hash in
+# `.ai/.sdg-manifest.json` together, and a kit compared with its own manifest
+# passes. The audit compares both with the release itself, but only when the
+# CLI that runs it is the release the manifest pins. This workflow reads that
+# pin from the pull request's base branch, because the pull request under audit
+# must not choose its own auditor, and runs that release with
+# `--require kit,router`, so a skipped Kit Sync or Router Sync fails instead of
+# reading as a pass. `--skip-hygiene` leaves out the project's own `lint` and
+# `test`, which its CI already runs.
+
+name: kit-audit
+
+# why: `pull_request`, never `pull_request_target`: the job reads the pull
+# request's files and needs no secret and no write access to the repository.
+on:
+  pull_request:
+
+# why: read access is granted to the one job that needs it, never to the whole
+# workflow, so a step added later starts with none.
+permissions: {}
+
+jobs:
+  kit-audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # why: the pin is read from the base branch, which a shallow checkout of
+      # the merge commit does not hold. No later step needs the token, so it is
+      # not left in .git/config.
+      # why: an action pinned by tag runs whatever the tag points to next; a
+      # commit cannot move. The comment names the tag for Dependabot and Renovate.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+
+      # why: the base ref reaches the script through `env:`, never through
+      # `${{ }}` inside it, so a branch name is data and never shell. The pull
+      # request that installs the kit has no manifest on its base branch; only
+      # then does the audit run the pin the pull request brings, and it says so.
+      # why: an update moves the pin, and its kit matches the new release, not
+      # the old one, so the base's release would fail every update. A pin that
+      # moves forward to a release from v12 on is audited with that release,
+      # which compares every kit file with it, and the move is announced for the
+      # reviewer. A pin that moves back, or to a release before v12, whose audit
+      # compares the kit with its own manifest only, is refused.
+      - name: Read the pin from the base branch
+        id: pin
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          MANIFEST_PATH=.ai/.sdg-manifest.json
+          READ_PIN="const text = require('node:fs').readFileSync(0, 'utf8').replace(/^\uFEFF/, ''); process.stdout.write(String(JSON.parse(text).sdgAgentVersion ?? ''));"
+          HEAD_PIN=$(node -e "$READ_PIN" < "$MANIFEST_PATH")
+          if git cat-file -e "origin/$BASE_REF:$MANIFEST_PATH" 2>/dev/null; then
+            BASE_PIN=$(git show "origin/$BASE_REF:$MANIFEST_PATH" | node -e "$READ_PIN")
+          else
+            echo "::notice::The base branch has no $MANIFEST_PATH, so this pull request installs the kit: the audit runs the pin it brings."
+            BASE_PIN=$HEAD_PIN
+          fi
+          for CANDIDATE in "$BASE_PIN" "$HEAD_PIN"; do
+            if [[ ! "$CANDIDATE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::sdgAgentVersion is not a plain x.y.z version: '$CANDIDATE'."
+              exit 1
+            fi
+          done
+          PIN=$BASE_PIN
+          if [[ "$HEAD_PIN" != "$BASE_PIN" ]]; then
+            MOVE=$(node -e "const [base, head] = process.argv.slice(1).map((version) => version.split('.').map(Number)); const order = head[0] - base[0] || head[1] - base[1] || head[2] - base[2]; process.stdout.write(head[0] >= 12 && order > 0 ? 'forward' : 'refused');" "$BASE_PIN" "$HEAD_PIN")
+            if [[ "$MOVE" != "forward" ]]; then
+              echo "::error::The pin moves from $BASE_PIN to $HEAD_PIN: back, or to a release before v12, whose audit cannot compare the kit with the release."
+              exit 1
+            fi
+            echo "::notice::The pin moves from $BASE_PIN to $HEAD_PIN: the audit runs $HEAD_PIN, the release the kit must now match. Review the manifest's diff."
+            PIN=$HEAD_PIN
+          fi
+          # why: a release before v12 compares the kit with its own manifest
+          # only and does not know `--require`, so it would pass what this
+          # workflow exists to catch, on every path, the first install included.
+          if (( ${PIN%%.*} < 12 )); then
+            echo "::error::spec-driven-guide@$PIN is older than v12, whose audit cannot compare the kit with the release."
+            exit 1
+          fi
+          echo "Auditing with spec-driven-guide@$PIN."
+          echo "version=$PIN" >> "$GITHUB_OUTPUT"
+
+      # why: npx run inside the checkout resolves a package that the pull
+      # request commits under node_modules/, or names itself, before the
+      # registry, and reads the pull request's .npmrc. The pinned release is
+      # installed outside the checkout and run from there.
+      - name: Install the pinned release outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          PIN: ${{ steps.pin.outputs.version }}
+        run: npm install --prefix "$RUNNER_TEMP/sdg-cli" --no-save --ignore-scripts --no-audit --no-fund "spec-driven-guide@$PIN"
+
+      - name: Audit the kit against the pinned release
+        run: '"$RUNNER_TEMP/sdg-cli/node_modules/.bin/spec-driven-guide" audit --skip-hygiene --require kit,router'

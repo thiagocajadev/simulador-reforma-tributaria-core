@@ -5,7 +5,7 @@ another country's consumption tax, another host, another fiscal document. It say
 is made of, which parts are rules and data that a port replaces, which parts are the safety net a
 port keeps, and in what order to work.
 
-An agent reads this file after `AGENTS.md` and `docs/decisions.md`.
+An agent reads this file after `.ai/backlog/context.md` and `docs/decisions.md`.
 
 ## Fundamental concepts
 
@@ -91,7 +91,7 @@ A paid plan or another host lifts these, and some decisions above become optiona
 ## How to work on it
 
 - Run `npm run check` before every commit: typecheck, Biome, the names audit and the three test
-  projects (`AGENTS.md`, Commands).
+  projects (`.ai/backlog/context.md`, Commands).
 - Keep the facts the code states (sources, case counts, pending legal facts) in a registry a test
   reads, never inline (`docs/decisions.md`, Conventions).
 - Write every link only after opening it, with the day it was checked.

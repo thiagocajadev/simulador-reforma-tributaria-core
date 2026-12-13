@@ -1,0 +1,61 @@
+# SDG release pipeline. The version is derived from the commits and never
+# written into them.
+#
+# Inert until copied to .github/workflows/ in the consuming project.
+#
+# On every push to `main` it reads the commits since the last tag,
+# computes the next version from their types (feat = minor, fix and perf =
+# patch, a `!` marker or a BREAKING CHANGE footer = major), and opens or updates
+# a release PR carrying the version bump and the generated CHANGELOG. Merging
+# that PR tags the release and creates the GitHub Release.
+#
+# The human gate is the merge. Nothing reaches a tag without it, which is why
+# this action is the one SDG ships: the alternative publishes on every push and
+# automates away the approval the framework treats as non-negotiable.
+
+name: release
+
+on:
+  push:
+    branches: [main]
+
+# why: write access is granted to the one job that opens the release PR, never
+# to the whole workflow, so a step added later starts with none.
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # why: an action pinned by tag runs whatever the tag points to next; a
+      # commit cannot move. The comment names the tag for Dependabot and Renovate.
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+        id: release
+        with:
+          config-file: .release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # Publishing is opt-in and ships commented out, because a registry push is
+      # the one step that cannot be undone. Uncomment only after NPM_TOKEN sits
+      # in the repository secrets and the team has agreed that merging the
+      # release PR should reach the registry with no further human step.
+      #
+      # - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      #   if: ${{ steps.release.outputs.release_created }}
+      #
+      # - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      #   if: ${{ steps.release.outputs.release_created }}
+      #   with:
+      #     node-version: 24
+      #     registry-url: https://registry.npmjs.org
+      #
+      # - run: npm ci
+      #   if: ${{ steps.release.outputs.release_created }}
+      #
+      # - run: npm publish --provenance --access public
+      #   if: ${{ steps.release.outputs.release_created }}
+      #   env:
+      #     NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

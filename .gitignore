@@ -1,8 +1,3 @@
-# Environment: never commit secrets
-.env
-.env.*
-!.env.example
-
 # Build and local runtime
 node_modules/
 dist/
@@ -18,3 +13,19 @@ dist/
 *.p12
 *.pem
 *.key
+
+# >>> spec-driven-guide, managed block
+# Rewritten whole on every init. Lines outside the markers are yours.
+
+# Environment: never commit secrets
+.env
+.env.*
+!.env.example
+
+# AI artifacts: session state, not project logic
+.ai/backlog/session.md
+.ai/backlog/impact-map.md
+tmp/
+temp/
+
+# <<< spec-driven-guide

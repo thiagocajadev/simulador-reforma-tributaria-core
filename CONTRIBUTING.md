@@ -4,7 +4,7 @@ Forks, issues and pull requests are welcome. This file says how to get a change 
 
 ## Before you start
 
-- Read `AGENTS.md` (the commands and the rules) and `docs/decisions.md` (why the code is the way it
+- Read `.ai/backlog/context.md` (the commands and the rules) and `docs/decisions.md` (why the code is the way it
   is). A change that undoes a decision says so, and why, in the pull request.
 - For anything larger than a fix, open an issue first, so the approach is agreed before the code.
 - A calculation is right when it matches the official calculator, not when it looks right. A rule

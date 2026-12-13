@@ -1,0 +1,42 @@
+#!/usr/bin/env sh
+# Conventional-commit prefix check.
+#
+# why: husky 9 and up need no sourced shim. The `_/husky.sh` line this file used
+# to carry prints a deprecation banner on 9.1 and exits 2 on v10, where husky
+# stopped shipping the file at all.
+
+# why: under `sh -e` a failing `head` would abort the hook with no message at
+# all. Blocking is right when the message cannot be read, saying so is the part
+# errexit takes away.
+if [ ! -r "$1" ]; then
+  echo "❌ Commit message file not readable: $1"
+  exit 1
+fi
+
+# why: the `!` before the colon is how Conventional Commits marks a breaking
+# change, and it is the signal release tooling reads to pick MAJOR. Without it
+# in the pattern the hook blocks the only way to publish one.
+pattern='^(feat|fix|docs|audit|land|chore|refactor|test|perf)(\([^)]+\))?!?:\s'
+first_line=$(head -n 1 "$1")
+
+if ! echo "$first_line" | grep -qE "$pattern"; then
+  echo "❌ Commit message must start with: feat|fix|docs|audit|land|chore|refactor|test|perf"
+  echo "   Optional scope in parentheses, optional ! before the colon to mark a breaking change."
+  echo "Got: $first_line"
+  exit 1
+fi
+
+# why: the Evidence rule asks a claim to carry its `file:line`; a body that
+# cites a file or a line that does not exist is refused before it becomes
+# history. Only backticked references are read. It runs before the scope
+# stamp, so a refused message is not stamped.
+if [ -f .ai/kit/tooling/scripts/check-citations.mjs ]; then
+  node .ai/kit/tooling/scripts/check-citations.mjs --message "$1" || exit 1
+fi
+
+# why: during an ai-driven run each commit records a digest of the impact map
+# it was checked against (check-scope.mjs, --message), so a map edited mid-run
+# shows in the history. A project without the kit skips the line.
+if [ -f .ai/kit/tooling/scripts/check-scope.mjs ]; then
+  node .ai/kit/tooling/scripts/check-scope.mjs --message "$1" || exit 1
+fi

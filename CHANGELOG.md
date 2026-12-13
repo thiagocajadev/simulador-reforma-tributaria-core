@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Agents work through the spec-driven-guide 12.0.0 cycle, flavor `vertical-slice`: the kit is
+  committed in `.ai/kit/`, `AGENTS.md` is its router, and the hand-written agent brief moved to
+  `.ai/backlog/context.md` (`docs/decisions.md`, The spec-driven-guide 12 kit, committed).
+
 ## [1.1.0] - 2026-11-29
 
 ### Changed
