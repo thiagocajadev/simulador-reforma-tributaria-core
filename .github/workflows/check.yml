@@ -46,3 +46,31 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Merges a Dependabot patch or minor update once the check above passes. A major update waits
+  # for a person.
+  dependabot-merge:
+    needs: check
+    # why: the author of the pull request, not whoever pushed last; fetch-metadata also refuses a
+    # commit Dependabot did not make.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read the update
+        id: update
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      # why: main has no branch protection, so GitHub's own auto-merge has no check to wait for;
+      # this job starts only after the check passed.
+      - name: Merge
+        if: >-
+          steps.update.outputs.update-type == 'version-update:semver-patch' ||
+          steps.update.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge "$PR_URL" --merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
