@@ -1,12 +1,5 @@
 # Changelog
 
-## [Unreleased]
-
-### Added
-
-- A Dependabot patch or minor update merges by itself once the check passes (`dependabot-merge` in
-  `.github/workflows/check.yml`). A major update still waits for review.
-
 ## [1.1.1] - 2026-12-13
 
 ### Security
